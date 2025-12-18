@@ -11,6 +11,18 @@ const notifs : NotificationItem[] = [
     {id: 5, title: 'New User Registered', description: 'A new user has registered on the platform.', icon: 'bi bi-person-plus', timestamp: '2024-10-01T10:00:00Z'},
     {id: 6, title: 'Server Downtime', description: 'The server will be down for maintenance at midnight.', icon: 'bi bi-server', timestamp: '2024-10-01T12:00:00Z'},
     {id: 7, title: 'Password Changed', description: 'Your password was changed successfully.', icon: 'bi bi-lock', timestamp: '2024-10-01T14:00:00Z'},
+    {id: 1, title: 'New User Registered', description: 'A new user has registered on the platform.', icon: 'bi bi-person-plus', timestamp: '2024-10-01T10:00:00Z'},
+    {id: 2, title: 'Server Downtime', description: 'The server will be down for maintenance at midnight.', icon: 'bi bi-server', timestamp: '2024-10-01T12:00:00Z'},
+    {id: 3, title: 'Password Changed', description: 'Your password was changed successfully.', icon: 'bi bi-lock', timestamp: '2024-10-01T14:00:00Z'},
+    {id: 5, title: 'New User Registered', description: 'A new user has registered on the platform.', icon: 'bi bi-person-plus', timestamp: '2024-10-01T10:00:00Z'},
+    {id: 6, title: 'Server Downtime', description: 'The server will be down for maintenance at midnight.', icon: 'bi bi-server', timestamp: '2024-10-01T12:00:00Z'},
+    {id: 7, title: 'Password Changed', description: 'Your password was changed successfully.', icon: 'bi bi-lock', timestamp: '2024-10-01T14:00:00Z'},
+    {id: 1, title: 'New User Registered', description: 'A new user has registered on the platform.', icon: 'bi bi-person-plus', timestamp: '2024-10-01T10:00:00Z'},
+    {id: 2, title: 'Server Downtime', description: 'The server will be down for maintenance at midnight.', icon: 'bi bi-server', timestamp: '2024-10-01T12:00:00Z'},
+    {id: 3, title: 'Password Changed', description: 'Your password was changed successfully.', icon: 'bi bi-lock', timestamp: '2024-10-01T14:00:00Z'},
+    {id: 5, title: 'New User Registered', description: 'A new user has registered on the platform.', icon: 'bi bi-person-plus', timestamp: '2024-10-01T10:00:00Z'},
+    {id: 6, title: 'Server Downtime', description: 'The server will be down for maintenance at midnight.', icon: 'bi bi-server', timestamp: '2024-10-01T12:00:00Z'},
+    {id: 7, title: 'Password Changed', description: 'Your password was changed successfully.', icon: 'bi bi-lock', timestamp: '2024-10-01T14:00:00Z'},
 ];
 
 export const MainViewNavbar = () => {
