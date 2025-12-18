@@ -19,3 +19,7 @@
     background-color: var(--primary-color);
     color: #fff;
 }
+
+.hide-nav-item-name{
+    display: none;
+}

@@ -30,20 +30,20 @@ export const MainViewNavbar = () => {
     const sidebarOpenContext = useContext(SidebarOpenContext);
 
     return (
-        <nav className="d-flex align-items-center justify-content-between gap-3 p-3 w-100" style={{backgroundColor: 'var(--secondary-color)'}}>
-            <div className="d-flex align-items-center gap-3">
+        <nav className="d-flex align-items-center justify-content-between gap-3 p-3 w-100" style={{backgroundColor: 'var(--secondary-color)', maxHeight: '80px'}}>
+            <div className="d-flex align-items-center gap-3 px-2"  style={{border: '0.25px solid lightgray', borderRadius: '12px'}}>
                 <i className="bi bi-list" style={{fontSize: '1.5rem'}} onClick={()=>{sidebarOpenContext.setSidebarOpen(!sidebarOpenContext.sidebarOpen)}}></i>
-                <SearchBar />
+                {/* <SearchBar /> */}
             </div>
             <div className="d-flex">
 
-                <div className='d-flex justify-content-center align-items-center'>
+                <div className='d-flex justify-content-center align-items-center px-3' style={{border: '0.25px solid lightgray', borderRadius: '12px'}}>
                     {/* Notification Icon */}
                     <NotificationIcon notifications={notifs}/>
-
+                    <div className="h-100" style={{borderLeft: '0.25px solid lightgray'}}></div>
                     {/** User Profile */}
-                    <div className="d-flex align-items-center ms-4" style={{cursor: 'pointer'}}>
-                        <img className="rounded-circle mx-2" src="https://i.pravatar.cc/300" alt="User Avatar" style={{width: '40px', height: '40px', borderRadius: '50%'}} />
+                    <div className="d-flex align-items-center my-1" style={{cursor: 'pointer'}}>
+                        <img className="rounded-circle mx-2" src="https://i.pravatar.cc/300" alt="User Avatar" style={{width: '36px', height: '36px', borderRadius: '50%'}} />
                         <div className="d-flex flex-column ms-2">
                             <span className="text-primary" style={{fontWeight: '600'}}>John Doe</span>
                             <span className="text-primary" style={{fontSize: '0.8rem', color: 'var(--muted-color)'}}>Admin</span>

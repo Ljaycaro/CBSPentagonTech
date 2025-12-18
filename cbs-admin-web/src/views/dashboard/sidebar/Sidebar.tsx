@@ -18,8 +18,9 @@ export const Sidebar = () => {
     return (
         <div className={`${stylesheet.sidebar} ${sidebarOpenContext.sidebarOpen ? '' : stylesheet['hide-sidebar']} d-flex pt-2 flex-column`} >
             {/** Title System */}
-            <div className="d-flex mb-4 px-4">
-                <h5 className="m-0" style={{fontWeight: '700'}} ><span style={{color: 'var(--primary-color)'}}>Consultation</span><br/><span style={{color: 'var(--black-color)'}}>Booking System</span></h5>
+            <div className="d-flex px-4 align-items-center" style={{height: '80px'}}>
+                <h5 className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? '' : stylesheet['hide-title']}`} style={{fontWeight: '700', position: 'absolute'}} ><span style={{color: 'var(--primary-color)'}}>Consultation</span><br/><span style={{color: 'var(--black-color)'}}>Booking System</span></h5> 
+                <h5 className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? stylesheet['hide-title'] : ''}`} style={{fontWeight: '700', position: 'absolute'}} ><span style={{color: 'var(--primary-color)'}}>C</span><span style={{color: 'var(--black-color)'}}>BS</span></h5>
             </div>
             
             {/** Navigation Buttons */}

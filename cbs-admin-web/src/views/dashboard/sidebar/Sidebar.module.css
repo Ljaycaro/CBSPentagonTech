@@ -1,10 +1,22 @@
 .sidebar{
-    width: 350px;
+    width: 360px;
     height: 100vh;
-    transition: all 0.3s ease-in-out;
+    transition: width 0.3s ease-in-out;
+    overflow: hidden;
 }
 
 .hide-sidebar{
-    margin-left: -350px;
+    width: 84px;
     /**transform: translateX(-350px); */
+}
+
+.title{
+    
+    pointer-events: none;
+    opacity: 1.0;
+    transition: opacity 0.3s ease-in-out;
+}
+
+.hide-title{
+    opacity: 0.0;
 }
