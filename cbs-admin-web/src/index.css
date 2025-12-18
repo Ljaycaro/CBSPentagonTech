@@ -17,7 +17,17 @@
   --secondary-color: #FFFFFF;
   --error-color: #FF4D4F;
   --neutral-color: #888888;
-  --dashboard-bg-color: #F5F6FA
+  --dashboard-bg-color: #F5F6FA;
+  --text-color-primary: #404040;
+  --text-color-secondary: #B5B5B5;
+}
+
+.text-primary {
+  color: var(--text-color-primary) !important;
+}
+
+.text-secondary {
+  color: var(--text-color-secondary) !important;
 }
 
 
