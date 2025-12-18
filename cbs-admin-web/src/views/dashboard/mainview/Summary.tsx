@@ -1,7 +1,7 @@
-export const Summary = () => {
+export const Analytics = () => {
     return (
         <>
-            <h1>Summary</h1>
+            <h1>Analytics</h1>
         </>
     );
 }

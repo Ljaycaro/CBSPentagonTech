@@ -2,7 +2,7 @@ import { useOutletContext } from "react-router-dom";
 import { Sidebar } from "./sidebar/Sidebar";
 import { MainView } from "./mainview/MainView";
 import React, { createContext, useState } from "react";
-import { Summary } from "./mainview/Summary";
+import { Analytics } from "./mainview/Summary";
 
 
 
@@ -11,7 +11,7 @@ export const SidebarOpenContext = createContext<any>({});
 
 export const Dashboard = () => {
 
-    const [mainView, setMainView] = useState<React.ReactNode>(<Summary />);
+    const [mainView, setMainView] = useState<React.ReactNode>(<Analytics />);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     
     const userContext = useOutletContext<{ user: { name: string } }>();

@@ -10,7 +10,7 @@ export const MainView = () => {
         <div className="w-100" style={{backgroundColor: 'var(--dashboard-bg-color)'}}>
             <MainViewNavbar />
 
-            {!mainViewContext.mainView ? mainViewContext.mainView : <div>No View Selected</div>}
+            {mainViewContext.mainView ? mainViewContext.mainView : <div>No View Selected</div>}
         </div>
     );
 }

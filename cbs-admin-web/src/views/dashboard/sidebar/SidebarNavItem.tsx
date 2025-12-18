@@ -4,8 +4,9 @@ import style from './SidebarNavItem.module.css'
 type SidebarNavItemProps = {
   name: string
   icon?: React.ReactNode
-  to?: string,
-  isActive?: boolean
+  id?: string,
+  onClick? : Function
+  activeItemId?: string
 }
 
 export const SidebarNavItem = (props: SidebarNavItemProps) => {
@@ -21,6 +22,6 @@ export const SidebarNavItem = (props: SidebarNavItemProps) => {
   )
 
   return (
-    <div className={`${style['nav-item']}  ${props.isActive ? style['nav-item-active'] : ''} p-0`} >{inner}</div>
+    <div onClick={()=>{props.onClick && props.onClick();}} className={`${style['nav-item']}  ${(props.activeItemId === props.id) ? style['nav-item-active'] : ''} p-0`} >{inner}</div>
   )
 }
