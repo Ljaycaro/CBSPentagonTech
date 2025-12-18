@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Routes, Route, Link, useNavigate } from 'react-router-dom'
-import { useAuth } from './hooks/auth'
-import PrivateRoute from './routes/PrivateRoute'
+import { Routes, Route, useOutletContext } from 'react-router-dom'
+import PrivateRoute from './middleware/PrivateRoute'
 import reactLogo from './assets/react.svg'
 import viteLogo from '/vite.svg'
 import './App.css'
-import { PublicRoute } from './routes/PublicRoute'
+import { PublicRoute } from './middleware/PublicRoute'
 import { Login } from './views/auth/Login'
+import { Error404 } from './views/Error404'
+import { Dashboard } from './views/dashboard/Dashboard'
 
 function Home() {
   const [count, setCount] = useState(0)
@@ -36,6 +37,7 @@ function Home() {
 }
 
 function About() {
+  // About remains a private page rendered inside PrivateRoute layout
   return (
     <div style={{ padding: 20 }}>
       <h2>About (Private)</h2>
@@ -45,27 +47,16 @@ function About() {
 }
 
 const App = () => {
-  const { isAuthenticated, logout } = useAuth()
-  const navigate = useNavigate()
-
-  function handleLogout() {
-    logout()
-    navigate('/')
-  }
-
   return (
-    <div>
-      
+    <div style={{width: '100vw'}}>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route
-          path="/about"
-          element={
-            <PrivateRoute>
-              <About />
-            </PrivateRoute>
-          }
-        />
+
+        <Route path="/user" element={<PrivateRoute />}>
+          
+          <Route path="dashboard" element={<Dashboard />} />
+        </Route>
+
         <Route
           path="/login"
           element={
@@ -74,6 +65,8 @@ const App = () => {
             </PublicRoute>
           }
         />
+
+        <Route path="*" element={<Error404 />} />
       </Routes>
     </div>
   )

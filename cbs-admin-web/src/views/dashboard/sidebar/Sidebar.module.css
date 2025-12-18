@@ -1,0 +1,10 @@
+.sidebar{
+    width: 350px;
+    height: 100vh;
+    transition: all 0.3s ease-in-out;
+}
+
+.hide-sidebar{
+    margin-left: -350px;
+    /**transform: translateX(-350px); */
+}

@@ -1,0 +1,26 @@
+import { Link } from 'react-router-dom'
+import style from './SidebarNavItem.module.css'
+
+type SidebarNavItemProps = {
+  name: string
+  icon?: React.ReactNode
+  to?: string,
+  isActive?: boolean
+}
+
+export const SidebarNavItem = (props: SidebarNavItemProps) => {
+  const inner = (
+    <div className="d-flex align-items-center gap-2 py-2 px-2">
+      {props.icon && (
+        <span className="" aria-hidden>
+          {props.icon}
+        </span>
+      )}
+      <span className="ms-2" style={{fontWeight: '500'}}>{props.name}</span>
+    </div>
+  )
+
+  return (
+    <div className={`${style['nav-item']}  ${props.isActive ? style['nav-item-active'] : ''} p-0`} >{inner}</div>
+  )
+}
