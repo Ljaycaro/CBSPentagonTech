@@ -18,8 +18,7 @@ export const MainView = () => {
             */}
             <div style={{paddingTop: '80px'}}></div>
             {mainViewContext.mainView ? mainViewContext.mainView : <div>No View Selected</div>}
-            {mainViewContext.mainView ? mainViewContext.mainView : <div>No View Selected</div>}
-            {mainViewContext.mainView ? mainViewContext.mainView : <div>No View Selected</div>}
+            
         </div>
     );
 }

@@ -22,7 +22,7 @@ export const SidebarNavItem = (props: SidebarNavItemProps) => {
           {props.icon}
         </span>
       )}
-      <span className={`ms-2 ${sidebarOpenContext.sidebarOpen ? '' : style['hide-nav-item-name']} truncate text-nowrap`} style={{fontWeight: '500'}}>{props.name}</span>
+      <span className={`ms-2 transition ${sidebarOpenContext.sidebarOpen ? '' : 'transparent'} truncate text-nowrap`} style={{fontWeight: '500'}}>{props.name}</span>
     </div>
   )
 

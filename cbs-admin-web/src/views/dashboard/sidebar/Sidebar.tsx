@@ -6,6 +6,7 @@ import stylesheet from './Sidebar.module.css'
 import { MainViewContext, SidebarOpenContext } from "../Dashboard";
 import { Analytics } from "../mainview/Analytics";
 import { Faculty } from "../mainview/Faculty";
+import pentagon from "./../../../assets/pentagon.png";
 
 export const Sidebar = () => {
 
@@ -23,7 +24,7 @@ export const Sidebar = () => {
             </div>
             
             {/** Navigation Buttons */}
-            <div className="w-100 h-100" style={{borderRight: '0.5px solid lightgray'}}>
+            <div className="d-flex flex-column w-100 h-100" style={{borderRight: '0.5px solid lightgray'}}>
                 <SidebarNavGroup>
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Analytics />); setActiveNavItem("analytics")}} name="Analytics" icon={<i className="bi bi-speedometer2"></i>} id="analytics" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Faculty" icon={<i className="bi bi-person-workspace"></i>} id="faculty" />
@@ -43,7 +44,19 @@ export const Sidebar = () => {
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Roles & Permissions" icon={<i className="bi bi-person-workspace"></i>} id="roles-permissions" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Logout" icon={<i className="bi bi-people"></i>} id="logout" />
                 </SidebarNavGroup>
+                
+                
+                {/* Footer */}
+                <div className={"d-flex w-100 h-100 align-items-start justify-content-end flex-column pe-2 "} style={{flexGrow: '1'}}>
+                    <h6 className={"ps-2 text-nowrap transition " + (!sidebarOpenContext.sidebarOpen ? 'transparent' : '')}>© 2025 Pentagon Technologies. </h6>
+                    <p  className={"ps-2 text-nowrap transition " + (!sidebarOpenContext.sidebarOpen ? 'transparent' : '')}>All rights reserved.</p>
+
+                    <img className={"transition " + (sidebarOpenContext.sidebarOpen ? 'transparent' : '')} style={{position: 'absolute'}} width="76px" src={pentagon} alt="P logo" />
+                </div>
+
             </div>
+
+            
         </div>
     );
 }

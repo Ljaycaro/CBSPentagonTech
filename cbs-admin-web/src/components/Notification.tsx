@@ -34,7 +34,7 @@ export const NotificationIcon = ({ notifications }: NotificationsProp) => {
                     <span style={{fontSize: '0.7rem'}} className='p-0 m-0'>{notifications.length}</span>
                 </div>
             </div>
-            {showNotifications && <div style={{width: '100vw', height: '100vh', position: 'absolute', top: '0px', left: '0px', backgroundColor: 'transparent'}} onClick={()=>{setShowNotifications(false)}}></div>}
+            {showNotifications && <div style={{width: '100vw', height: '100vh', position: 'fixed',backgroundColor: 'transparent', top: '0px', left: '0px'}} onClick={()=>{setShowNotifications(false)}}></div>}
             {showNotifications && <NotificationPanel notifications={notifications}/>}
         </>
     );

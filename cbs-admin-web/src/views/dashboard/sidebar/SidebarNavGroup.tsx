@@ -12,7 +12,7 @@ export const SidebarNavGroup = ({ name, children }: SidebarNavGroupProps) => {
 
   return (
     <div className="mb-3 w-100 px-4">
-      {name && <div className={`text-uppercase small text-muted mb-2 ${sidebarOpenContext.sidebarOpen ? '' : 'opacity-0'}`} style={{fontWeight: '700'}}>{name}</div>}
+      {name && <div className={`text-uppercase small text-muted mb-2 transition text-nowrap ${sidebarOpenContext.sidebarOpen ? '' : 'transparent'}`} style={{fontWeight: '700'}}>{name}</div>}
       <div className="d-flex flex-column">{children}</div>
     </div>
   )

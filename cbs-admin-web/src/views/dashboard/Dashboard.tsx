@@ -11,8 +11,14 @@ export const SidebarOpenContext = createContext<any>({});
 
 export const Dashboard = () => {
 
-    const [mainView, setMainView] = useState<React.ReactNode>(<Analytics />);
+    const [mainView, setMainViewState] = useState<React.ReactNode>(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
+
+    const setMainView = (node : React.ReactNode) => {
+        if(node == mainView) return;
+
+        setMainViewState(node);
+    }
     
     const userContext = useOutletContext<{ user: { name: string } }>();
     

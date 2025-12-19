@@ -20,6 +20,8 @@
   --dashboard-bg-color: #F5F6FA;
   --text-color-primary: #404040;
   --text-color-secondary: #B5B5B5;
+  --light-blue-color: #F1F4F9;
+  --light-gray-color: #e0e0e0;
 }
 
 .text-primary {
@@ -38,3 +40,33 @@ body {
   min-height: 100vh;
 
 }
+
+/* Status badges for table */
+.status-badge{
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.85rem;
+  display: inline-block;
+}
+.status-finished{ background: #28a745; }
+.status-cancelled{ background: #dc3545; }
+.status-in-progress{ background: #ff9800; }
+.status-pending{ background: #6c757d; }
+
+/* Priority badges reuse the same badge style */
+.priority-high { background: #dc3545; }
+.priority-medium { background: #ff9800; }
+.priority-low { background: #28a745; }
+.priority-unknown { background: #6c757d; }
+
+/* Priority badges reuse the same badge style */
+.priority-high { background: #dc3545; }
+.priority-medium { background: #ff9800; }
+.priority-low { background: #28a745; }
+.priority-unknown { background: #6c757d; }
+
+.transition { transition: all 0.3s ease-in-out; }
+.transparent { opacity: 0;}
+

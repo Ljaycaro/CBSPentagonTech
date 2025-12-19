@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { SearchBar } from '../../../components/SearchBar'
 import { SidebarOpenContext } from '../Dashboard';
 import { NotificationIcon, NotificationPanel, type NotificationItem } from '../../../components/Notification';
@@ -15,10 +15,14 @@ const notifs : NotificationItem[] = [
 export const MainViewNavbar = () => {
 
     const sidebarOpenContext = useContext(SidebarOpenContext);
+    const [isBurgerHovered, setBurgerHovered] = useState(false);
+
+    const defaultStyle = {border: '0.25px solid lightgray', borderRadius: '12px'};
+    const hoverStyle = {backgroundColor: 'var(--light-gray-color)'};
 
     return (
         <nav className="d-flex align-items-center justify-content-between gap-3 p-3 w-100" style={{zIndex: '9999', backgroundColor: 'var(--secondary-color)', maxHeight: '80px', height: '80px', position: 'fixed'}}>
-            <div className="d-flex align-items-center gap-3 px-2"  onClick={()=>{sidebarOpenContext.setSidebarOpen(!sidebarOpenContext.sidebarOpen)}} style={{border: '0.25px solid lightgray', borderRadius: '12px'}}>
+            <div className="d-flex align-items-center gap-3 px-2 " onMouseEnter={()=>{setBurgerHovered(true)}} onMouseLeave={()=>{setBurgerHovered(false)}}  onClick={()=>{sidebarOpenContext.setSidebarOpen(!sidebarOpenContext.sidebarOpen)}} style={isBurgerHovered ? {...defaultStyle, ...hoverStyle} : defaultStyle}>
                 <i className="bi bi-list" style={{fontSize: '1.5rem'}} ></i>
             </div>
              {/* <SearchBar /> */}
@@ -28,9 +32,9 @@ export const MainViewNavbar = () => {
                 <div className='d-flex justify-content-center align-items-center px-3' style={{border: '0.25px solid lightgray', borderRadius: '12px', position: 'fixed', top: '0.75rem', right: '20px'}}>
                     {/* Notification Icon */}
                     <NotificationIcon notifications={notifs}/>
-                    <div className="h-100" style={{borderLeft: '0.25px solid lightgray'}}></div>
+                    {/* <div className="h-100" style={{}}></div> */}
                     {/** User Profile */}
-                    <div className="d-flex align-items-center my-1" style={{cursor: 'pointer'}}>
+                    <div className="d-flex align-items-center my-1" style={{cursor: 'pointer', borderLeft: '0.25px solid lightgray'}}>
                         <img className="rounded-circle mx-2" src="https://i.pravatar.cc/300" alt="User Avatar" style={{width: '36px', height: '36px', borderRadius: '50%'}} />
                         <div className="d-flex flex-column ms-2">
                             <span className="text-primary" style={{fontWeight: '600'}}>John Doe</span>
