@@ -2,7 +2,7 @@ import { useOutletContext } from "react-router-dom";
 import { Sidebar } from "./sidebar/Sidebar";
 import { MainView } from "./mainview/MainView";
 import React, { createContext, useState } from "react";
-import { Analytics } from "./mainview/Summary";
+import { Analytics } from "./mainview/Analytics";
 
 
 

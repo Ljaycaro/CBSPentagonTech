@@ -27,6 +27,6 @@ export const SidebarNavItem = (props: SidebarNavItemProps) => {
   )
 
   return (
-    <div onClick={()=>{props.onClick && props.onClick();}} className={`my-1 ${style['nav-item']} ${(props.activeItemId === props.id) ? style['nav-item-active'] : ''} p-0`} >{inner}</div>
+    <div title={props.name} onClick={()=>{props.onClick && props.onClick();}} className={`my-1 ${style['nav-item']} ${(props.activeItemId === props.id) ? style['nav-item-active'] : ''} p-0`} >{inner}</div>
   )
 }

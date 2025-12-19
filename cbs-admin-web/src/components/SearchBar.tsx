@@ -41,3 +41,4 @@ export const SearchBar = ({ placeholder = 'Search', className = '', style }: Pro
     </div>
   )
 }
+

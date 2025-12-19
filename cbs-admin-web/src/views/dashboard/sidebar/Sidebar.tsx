@@ -4,8 +4,7 @@ import { SidebarNavItem } from './SidebarNavItem'
 
 import stylesheet from './Sidebar.module.css'
 import { MainViewContext, SidebarOpenContext } from "../Dashboard";
-import { MainView } from "../mainview/MainView";
-import { Analytics } from "../mainview/Summary";
+import { Analytics } from "../mainview/Analytics";
 import { Faculty } from "../mainview/Faculty";
 
 export const Sidebar = () => {
