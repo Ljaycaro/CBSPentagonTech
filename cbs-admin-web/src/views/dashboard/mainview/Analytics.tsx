@@ -33,7 +33,7 @@ export const Analytics = () => {
 const SummaryAnalyticCard = ({title, figure, comment, icon} : {title : string, figure : number, comment : string, icon : React.ReactNode}) => {
     return (
         <>
-            <SummaryCard height="160px" className="p-3 d-flex flex-column">
+            <SummaryCard height="160px" className="p-3 d-flex flex-column shadow">
                 <div className="d-flex h-75 w-100">
                     <div className="d-flex w-100 flex-column">
                         <h6 className="m-0 text-primary">{title}</h6>

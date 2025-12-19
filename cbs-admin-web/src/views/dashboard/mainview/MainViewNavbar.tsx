@@ -17,7 +17,7 @@ export const MainViewNavbar = () => {
     const sidebarOpenContext = useContext(SidebarOpenContext);
 
     return (
-        <nav className="d-flex align-items-center justify-content-between gap-3 p-3 w-100" style={{backgroundColor: 'var(--secondary-color)', maxHeight: '80px'}}>
+        <nav className="d-flex align-items-center justify-content-between gap-3 p-3 w-100" style={{zIndex: '9999', backgroundColor: 'var(--secondary-color)', maxHeight: '80px', height: '80px', position: 'fixed'}}>
             <div className="d-flex align-items-center gap-3 px-2"  onClick={()=>{sidebarOpenContext.setSidebarOpen(!sidebarOpenContext.sidebarOpen)}} style={{border: '0.25px solid lightgray', borderRadius: '12px'}}>
                 <i className="bi bi-list" style={{fontSize: '1.5rem'}} ></i>
             </div>
@@ -25,7 +25,7 @@ export const MainViewNavbar = () => {
             
             <div className="d-flex">
 
-                <div className='d-flex justify-content-center align-items-center px-3' style={{border: '0.25px solid lightgray', borderRadius: '12px'}}>
+                <div className='d-flex justify-content-center align-items-center px-3' style={{border: '0.25px solid lightgray', borderRadius: '12px', position: 'fixed', top: '0.75rem', right: '20px'}}>
                     {/* Notification Icon */}
                     <NotificationIcon notifications={notifs}/>
                     <div className="h-100" style={{borderLeft: '0.25px solid lightgray'}}></div>
