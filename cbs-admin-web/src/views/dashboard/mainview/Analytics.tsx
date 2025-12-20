@@ -71,7 +71,7 @@ export const Analytics = () => {
                 <SummaryAnalyticCard title={"Total Students"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
      
                 <SummaryCard height="512px" rowStartEnd={['3', '5']} colStartEnd={['1', '5']} className="d-flex flex-column shadow p-3">
-                    <h3 className="m-0 text-primary">Booking Details</h3>
+                    <h3 className="m-0 text-primary">Visualization Chart</h3>
                     <LineChart
                         series={[
                             { data: pData, label: 'Bookings Per Month' },

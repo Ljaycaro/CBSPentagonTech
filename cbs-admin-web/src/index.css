@@ -1,7 +1,21 @@
 @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap');
 
 :root {
-  font-family: 'Nunito Sans';
+  --primary-color: #4880FF;
+  --secondary-color: #FFFFFF;
+  --error-color: #FF4D4F;
+  --neutral-color: #888888;
+  --dashboard-bg-color: #F5F6FA;
+  --text-color-primary: #404040;
+  --text-color-secondary: #B5B5B5;
+  --light-blue-color: #F1F4F9;
+  --light-gray-color: #e0e0e0;
+  
+
+  --primary-font: 'Nunito Sans';
+
+
+  font-family: var(--primary-font);
   line-height: 1.5;
   font-weight: 400;
 
@@ -12,16 +26,6 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  --primary-color: #4880FF;
-  --secondary-color: #FFFFFF;
-  --error-color: #FF4D4F;
-  --neutral-color: #888888;
-  --dashboard-bg-color: #F5F6FA;
-  --text-color-primary: #404040;
-  --text-color-secondary: #B5B5B5;
-  --light-blue-color: #F1F4F9;
-  --light-gray-color: #e0e0e0;
 }
 
 .text-primary {

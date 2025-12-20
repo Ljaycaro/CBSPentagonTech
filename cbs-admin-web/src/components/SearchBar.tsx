@@ -14,10 +14,11 @@ export const SearchBar = ({ placeholder = 'Search', className = '', style }: Pro
       role="search"
       className={`d-flex align-items-center px-3 ${className}`}
       style={{
-        background: '#f6f7f8',
+        background: 'var(--secondary-color)',
         padding: '6px 12px',
         borderRadius: 999,
-        width: 520,
+        minWidth: 360,
+        height: '48px',
         gap: 8,
         border: '1px solid #e1e4e8',
         ...style,
