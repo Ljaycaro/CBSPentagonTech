@@ -90,7 +90,7 @@ export const Faculty = () => {
                     data.map((entry, idx) => (
                         <ProfileCard key={idx} name={entry.name} description={`${entry.department} - ${entry.collegeDepartment}`} />
                     )) : (
-                        <SummaryCard hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['1', '6']} rowStartEnd={['3', '6']}>
+                        <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['1', '6']} rowStartEnd={['3', '6']}>
                             <BookingTable header={label} data={data}/>
                         </SummaryCard>
                     )
