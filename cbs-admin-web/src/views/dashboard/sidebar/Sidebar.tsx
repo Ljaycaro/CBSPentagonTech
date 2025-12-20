@@ -7,6 +7,7 @@ import { MainViewContext, SidebarOpenContext } from "../Dashboard";
 import { Analytics } from "../mainview/Analytics";
 import { Faculty } from "../mainview/Faculty";
 import pentagon from "./../../../assets/pentagon.png";
+import { Student } from "../mainview/Students";
 
 export const Sidebar = () => {
 
@@ -28,7 +29,7 @@ export const Sidebar = () => {
                 <SidebarNavGroup>
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Analytics />); setActiveNavItem("analytics")}} name="Analytics" icon={<i className="bi bi-speedometer2"></i>} id="analytics" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Faculty" icon={<i className="bi bi-person-workspace"></i>} id="faculty" />
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Students" icon={<i className="bi bi-people"></i>} id="students" />
+                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Student />); setActiveNavItem("student")}} name="Students" icon={<i className="bi bi-people"></i>} id="students" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Feedabacks" icon={<i className="bi bi-people"></i>} id="feedbacks" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Bookings" icon={<i className="bi bi-people"></i>} id="bookings" />
                 </SidebarNavGroup>

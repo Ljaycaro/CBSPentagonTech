@@ -80,6 +80,7 @@ export const Analytics = () => {
                         xAxis={[{ scaleType: 'point', data: xLabels }]}
                         yAxis={[{ width: 50 }]}
                         margin={margin}
+                        style={{cursor: 'pointer'}}
                         />
                 </SummaryCard>
                 <SummaryCard height="512px" rowStartEnd={['5', '7']} colStartEnd={['1', '5']} className="d-flex flex-column shadow p-3">

@@ -46,5 +46,9 @@ export const Button = {
 
     Red : (props : ButtonProp) => {
         return <Button.Classic bgColor={'#ee4343ff'} >{props.children}</Button.Classic>
+    },
+
+    Details : (props : ButtonProp) => {
+        return <Button.Classic bgColor={'#E2EAF8'} fgColor={'#202224'}>{props.children}</Button.Classic>
     }
 }

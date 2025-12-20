@@ -39,7 +39,7 @@ export const CBSTable = (props : TableProp) => {
 
     return (
         <>
-            <div className={"d-flex flex-column w-100 " + (props.className ?? '')} style={{flex: 1, minHeight: 0}}>
+            <div className={"d-flex flex-column w-100 " + (props.className ?? '')} style={{flex: 1, minHeight: 0, cursor: 'pointer'}}>
                 <div ref={headerRef} className="d-flex flex-row w-100" style={{height: 'min-content', borderRadius : '12px', backgroundColor : 'var(--light-blue-color)', paddingRight: scrollbarWidth ? `${scrollbarWidth}px` : undefined}}>
                     {
                         props.header.map( (header) => {
