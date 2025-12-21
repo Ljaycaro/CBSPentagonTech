@@ -3,11 +3,12 @@ import { useState } from 'react'
 type Props = {
   placeholder?: string
   className?: string
-  style?: React.CSSProperties
+  style?: React.CSSProperties,
+  setValue : Function
 }
 
-export const SearchBar = ({ placeholder = 'Search', className = '', style }: Props) => {
-  const [value, setValue] = useState('')
+export const SearchBar = ( props: Props) => {
+  const { placeholder = 'Search', className = '', style, setValue} = props
 
   return (
     <div
@@ -28,7 +29,6 @@ export const SearchBar = ({ placeholder = 'Search', className = '', style }: Pro
       <i className="bi bi-search text-muted" aria-hidden style={{ fontSize: '1rem' }} />
       <input
         type="search"
-        value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}

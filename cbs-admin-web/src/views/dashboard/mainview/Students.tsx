@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SummaryCard } from "../../../components/cards/SummaryCard";
 import { GridContainer } from "../../../components/grid/GridContainer";
 import { SearchBar } from "../../../components/SearchBar";
@@ -7,9 +7,11 @@ import { BookingTable } from "../../../components/table/Table";
 
 export const Student = () => {
 
+    const [searchRegEx, setSearchRegEx] = useState('');
     const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>('list');
     const [filterBy, setFilterBy] = useState<'name' | 'date_added'>('name');
     const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+    const [filteredData, setFilteredData] = useState<{ name: string, program: string, yearLevel: string, collegeDepartment: string }[]>([]);
 
 
     const data = [
@@ -64,12 +66,22 @@ export const Student = () => {
         else setDisplayItemAs('list');
     }
 
+    useEffect(() => {
+        try {
+            const searchExp = new RegExp(searchRegEx);
+            const fd = data.filter((e) => e.name.match(searchExp));
+            setFilteredData(fd);
+        } catch (err) {
+            setFilteredData(data);
+        }
+    }, [searchRegEx, displayItemAs, filterBy, order]);
+
     return (
         <>
             <GridContainer nCol={5}>
                 <SummaryCard expandOnHover={false} height="48px" hasCard={false} colStartEnd={['1', '6']} className="d-flex align-items-center justify-content-between">
                     <h3 className="m-0 text-primary">Students</h3>
-                    <SearchBar placeholder="Search Faculty"/>
+                    <SearchBar setValue={setSearchRegEx} placeholder="Search Students"/>
                 </SummaryCard>
                 <SummaryCard height="48px" hasCard={false} colStartEnd={['1', '6']} expandOnHover={false} className="d-flex flex-row justify-content-between">
 
@@ -100,13 +112,13 @@ export const Student = () => {
                 {
                     (displayItemAs == 'grid') ? 
 
-                    data.map( (entry, idx) => {
+                    filteredData.map( (entry, idx) => {
                         return (
                             <ProfileCard key={idx} name={entry.name} description={`${entry.program} - ${entry.yearLevel} Year ${entry.collegeDepartment}`} />
                         )
                     }) : (
                         <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['1', '6']} rowStartEnd={['3', '6']}>
-                            <BookingTable header={label} data={data}/>
+                            <BookingTable header={label} data={filteredData}/>
                         </SummaryCard>
                     )
                 }
