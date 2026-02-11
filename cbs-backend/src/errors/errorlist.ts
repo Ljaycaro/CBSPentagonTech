@@ -13,3 +13,4 @@ export const PASSWORD_TOO_SHORT = 'password_must_be_atleast_8_characters_long';
 
 export const AUTH_TOKEN_INVALID = 'auth_token_invalid'
 export const AUTH_TOKEN_EXPIRED = 'auth_token_expired'
+
