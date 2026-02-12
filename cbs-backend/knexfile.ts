@@ -1,9 +1,14 @@
 import type { Knex } from 'knex';
-import { resolve } from 'path';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
 // Load .env variables
 dotenv.config();
+
+// Convert import.meta.url to __dirname
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export const config: { [key: string]: Knex.Config } = {
   development: {
@@ -16,7 +21,7 @@ export const config: { [key: string]: Knex.Config } = {
       database: process.env.DB_NAME || 'cbs_db'
     },
     migrations: {
-      directory: resolve(__dirname, 'migrations')
+      directory: path.resolve(__dirname, 'migrations')
     }
   },
 
@@ -30,7 +35,7 @@ export const config: { [key: string]: Knex.Config } = {
       database: process.env.DB_NAME
     },
     migrations: {
-      directory: resolve(__dirname, 'migrations')
+      directory: path.resolve(__dirname, 'migrations')
     }
   }
 };

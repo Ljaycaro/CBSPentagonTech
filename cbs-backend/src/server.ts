@@ -2,7 +2,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { authRoutes } from "./auth/auth.routes";
-import db from "./db";
+
 const start = async () => {
   const app = Fastify({ logger: true });
 
@@ -19,6 +19,4 @@ const start = async () => {
 
 }
 
-await db.raw("SELECT 1");
-console.log("MySQL connected");
 start();
