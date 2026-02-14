@@ -1,22 +1,32 @@
 // src/server.ts
 import Fastify from "fastify";
-import cors from "@fastify/cors";
-import { authRoutes } from "./auth/auth.routes";
+import db from "./db";
+import authRoutes from "./auth/auth.routes";
 
-const start = async () => {
-  const app = Fastify({ logger: true });
+const fastify = Fastify({ logger: true });
 
-  // enable CORS (dev)
-  await app.register(cors, { origin: "*" });
-  await app.register(authRoutes);
+fastify.get("/health/db", async (_req, reply) => {
   try {
-    await app.listen({ port: 3000 });
-    console.log("Server running on http://localhost:3000");
+    await db.raw("SELECT 1");
+    return reply.send({ ok: true, db: "connected" });
+  } catch (e: any) {
+    return reply.status(500).send({ ok: false, db: "down", error: e.message });
+  }
+});
+
+// Routes
+fastify.register(authRoutes, { prefix: "/auth" });
+
+async function start() {
+  try {
+    await db.raw("SELECT 1");
+    fastify.log.info("✅ Database connected");
+
+    await fastify.listen({ port: 3000, host: "0.0.0.0" });
   } catch (err) {
-    app.log.error(err);
+    fastify.log.error(err);
     process.exit(1);
   }
-
 }
 
 start();

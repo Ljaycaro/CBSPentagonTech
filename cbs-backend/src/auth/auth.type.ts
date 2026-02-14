@@ -1,11 +1,7 @@
 export interface LoginDTO {
     email: string;
+    username: string;
     password: string;
 }
 
-export interface RegisterDTO {
-    username: string | undefined;
-    email: string;
-    password: string;
-    name: string;
-}
+
