@@ -101,7 +101,7 @@ export const Student = () => {
                         <div className="h-100" style={{borderLeft: '0.25px solid lightgray'}}></div>
                         <div className="d-flex w-100 justify-content-center align-items-center">
                             {/* <i style={{fontSize: '1.2rem'}} className="bi bi-grid"></i> */}
-                            <h6 className="m-0 text">ASC</h6>
+                            <h6 className="m-0 text">A-Z</h6>
                         </div>
                         
                     </div>
