@@ -8,7 +8,8 @@ export interface SummaryCardProp {
     hasCard? : boolean,
     height? : string,
     width? : string,
-    expandOnHover? : boolean
+    expandOnHover? : boolean,
+    hasBorder? : boolean
 }
 
 export const SummaryCard = (props : SummaryCardProp) => {
@@ -20,13 +21,14 @@ export const SummaryCard = (props : SummaryCardProp) => {
         hasCard = true,
         width = 'initial',
         height = "initial",
-        expandOnHover = true
+        expandOnHover = true,
+        hasBorder = false
     } = props;
 
 
     return (
         <>
-            <div className={`${className} ${props.expandOnHover ?? summaryCardStyle['summary-card-hover']}`} style={{transition: 'all 0.3s ease-in-out', minWidth: '120px', minHeight: '50px', width: width, height : height, backgroundColor: `${hasCard ? 'var(--secondary-color)' : 'transparent'}`, borderRadius: '12px', gridColumnStart : `${colStartEnd[0]}`, gridColumnEnd : `${colStartEnd[1]}`, gridRowStart : `${rowStartEnd[0]}`, gridRowEnd : `${rowStartEnd[1]}`}}>
+            <div className={`${className} ${props.expandOnHover ?? summaryCardStyle['summary-card-hover']}`} style={{transition: 'all 0.3s ease-in-out', minWidth: '120px', minHeight: '50px', width: width, height : height, backgroundColor: `${hasCard ? 'var(--secondary-color)' : 'transparent'}`, borderRadius: '12px', gridColumnStart : `${colStartEnd[0]}`, gridColumnEnd : `${colStartEnd[1]}`, gridRowStart : `${rowStartEnd[0]}`, gridRowEnd : `${rowStartEnd[1]}`, border: hasBorder ? '0.25px solid lightgray' : 'none'}}>
                 {children}
             </div>
         </>

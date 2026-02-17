@@ -25,28 +25,33 @@ export const MinifiedFeedbacks = () => {
 
     return (
         <div className="d-flex flex-column w-100 h-100">
-            <div className="d-flex w-100 justify-content-between align-items-center mb-3">
-                <h5 className="m-0 text-secondary">Recent Feedbacks</h5>
-                <a href="#" className="text-decoration-none">View All</a>
-            </div>
             <div className="d-flex flex-column w-100" style={{overflowY: 'auto'}}>
-                <div className="d-flex w-100 justify-content-between align-items-center mb-2">
-                    {headers.map( (h) => (
-                        <h6 key={h.key} className="m-0 text-gray-500" style={{width: '20%'}}>{h.label}</h6>
-                    ))}
-                </div>
                 {
                     filteredData.map( (booking, idx) => (
-                        <div key={idx} className="d-flex w-100 justify-content-between align-items-center mb-2">
-                            <p className="m-0" style={{width: '20%'}}>{booking.studentName}</p>
+                        <div key={idx} className="d-flex w-100 justify-content-between align-items-center mb-2" style={feedBorder}>
+                            {/* <p className="m-0" style={{width: '20%'}}>{booking.studentName}</p>
                             <p className="m-0" style={{width: '20%'}}>{booking.facultyName}</p>
                             <p className="m-0" style={{width: '20%'}}>{booking.priorityLevel}</p>
                             <p className="m-0" style={{width: '20%'}}>{booking.status}</p>
-                            <p className="m-0" style={{width: '20%'}}>{booking.dateTime}</p>
+                            <p className="m-0" style={{width: '20%'}}>{booking.dateTime}</p> */}
+                            <div className="d-flex flex-row my-2">
+                                <div className="p-1"><img className="rounded-circle mx-2" src="https://i.pravatar.cc/300" alt="User Avatar" style={{ width: '36px', height: '36px', borderRadius: '50%'}} /></div>
+                                <div className="d-flex flex-column w-100">
+                                    <h6 className="m-0"><b>{booking.studentName}</b></h6>
+                                    <p className="m-0 text-secondary"><b>To:</b> <u>{booking.facultyName} ( CS-EPC 322 )</u></p>
+                                </div>
+                            </div>
+
+                            
                         </div>
                     ))
                 }
             </div>
         </div>
     );
+}
+
+const feedBorder : React.CSSProperties = {
+    borderTop: '0.5px solid lightgray',
+    padding: '0.5rem 1rem',
 }

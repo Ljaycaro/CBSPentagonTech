@@ -17,16 +17,16 @@ export const Calendar = () => {
 
     return (
         <>
-            <GridContainer nCol={5}>
+            <GridContainer nCol={8}>
                 <h3 className="m-0 text-primary">Calendar</h3>
-                <SummaryCard expandOnHover={false}  hasCard={true} colStartEnd={['1', '2']} rowStartEnd={['2', '6']} className="d-flex flex-column align-items-center justify-content-between">
+                <SummaryCard hasBorder={true} expandOnHover={false}  hasCard={true} colStartEnd={['1', '3']} rowStartEnd={['2', '9']} className="d-flex flex-column align-items-center justify-content-between">
                     {tabs()}
                     {
                         (currentTab == 'feedback') ? <MinifiedFeedbacks/> : <MinifiedBookings/>
                     }
                 </SummaryCard>
 
-                <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['2', '6']} rowStartEnd={['2', '6']}>
+                <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['3', '9']} rowStartEnd={['2', '6']}>
                     
                 </SummaryCard>
 

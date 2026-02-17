@@ -12,7 +12,7 @@ export const useTabs = (tabs: TabInterface[]) => {
             {
                 tabs.map( (tab, index) => {
                     return (
-                        <button key={tab.id} style={{...tabStyle, ...(index === 0 ? roundedTopLeft : index === tabs.length - 1 ? roundedTopRight : {})}} onClick={() => setCurrentTab(tab.id)} className={` w-100 h-100 transition px-4 py-2 ${currentTab == tab.id ? 'bg-primary text-white' : 'text-gray-700 bg-transparent'}`}>
+                        <button key={tab.id} style={{...tabStyle, ...(index === 0 ? roundedTopLeft : index === tabs.length - 1 ? roundedTopRight : {})}} onClick={() => setCurrentTab(tab.id)} className={` w-100 h-100 transition px-4 py-3 ${currentTab == tab.id ? 'color-primary text-white' : 'text-gray-700 bg-transparent'}`}>
                             {tab.label}
                         </button>
                     )
