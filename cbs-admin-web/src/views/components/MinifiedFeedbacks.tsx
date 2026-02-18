@@ -28,20 +28,19 @@ export const MinifiedFeedbacks = () => {
             <div className="d-flex flex-column w-100" style={{overflowY: 'auto'}}>
                 {
                     filteredData.map( (booking, idx) => (
-                        <div key={idx} className="d-flex w-100 justify-content-between align-items-center mb-2" style={feedBorder}>
-                            {/* <p className="m-0" style={{width: '20%'}}>{booking.studentName}</p>
-                            <p className="m-0" style={{width: '20%'}}>{booking.facultyName}</p>
-                            <p className="m-0" style={{width: '20%'}}>{booking.priorityLevel}</p>
-                            <p className="m-0" style={{width: '20%'}}>{booking.status}</p>
-                            <p className="m-0" style={{width: '20%'}}>{booking.dateTime}</p> */}
-                            <div className="d-flex flex-row my-2">
-                                <div className="p-1"><img className="rounded-circle mx-2" src="https://i.pravatar.cc/300" alt="User Avatar" style={{ width: '36px', height: '36px', borderRadius: '50%'}} /></div>
-                                <div className="d-flex flex-column w-100">
+                        <div key={idx} className="d-flex w-100 justify-content-between align-items-center mb-2 flex-column px-3 py-2" style={(idx !== filteredData.length - 1) ? feedBorder : {}}>
+                            
+                            <div className="d-flex flex-row my-2 w-100">
+                                <div className="w-25 d-flex justify-content-center align-items-center"><img className="rounded-circle me-2" src="https://i.pravatar.cc/300" alt="User Avatar" style={{ width: '60%', borderRadius: '50%'}} /></div>
+                                <div className="d-flex flex-column w-75">
                                     <h6 className="m-0"><b>{booking.studentName}</b></h6>
                                     <p className="m-0 text-secondary"><b>To:</b> <u>{booking.facultyName} ( CS-EPC 322 )</u></p>
+                                    <div className="">
+                                        <p className=" text-truncate m-0">Lorem ipsum dolor sit amet connecitur. Lorem ipsum dolor sit amet connecitur. Lorem ipsum dolor sit amet connecitur. Lorem ipsum dolor sit amet connecitur</p>
+                                    </div>                                
                                 </div>
                             </div>
-
+                            
                             
                         </div>
                     ))
@@ -52,6 +51,5 @@ export const MinifiedFeedbacks = () => {
 }
 
 const feedBorder : React.CSSProperties = {
-    borderTop: '0.5px solid lightgray',
-    padding: '0.5rem 1rem',
+    borderBottom: '0.5px solid lightgray',
 }

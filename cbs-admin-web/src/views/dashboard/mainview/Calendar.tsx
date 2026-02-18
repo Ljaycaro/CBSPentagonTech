@@ -19,14 +19,14 @@ export const Calendar = () => {
         <>
             <GridContainer nCol={8}>
                 <h3 className="m-0 text-primary">Calendar</h3>
-                <SummaryCard hasBorder={true} expandOnHover={false}  hasCard={true} colStartEnd={['1', '3']} rowStartEnd={['2', '9']} className="d-flex flex-column align-items-center justify-content-between">
+                <SummaryCard hasBorder={true} expandOnHover={false}  hasCard={true} colStartEnd={['1', '3']} rowStartEnd={['2', '5']} className="d-flex flex-column align-items-center justify-content-between">
                     {tabs()}
                     {
                         (currentTab == 'feedback') ? <MinifiedFeedbacks/> : <MinifiedBookings/>
                     }
                 </SummaryCard>
 
-                <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['3', '9']} rowStartEnd={['2', '6']}>
+                <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['3', '9']} rowStartEnd={['2', '5']}>
                     
                 </SummaryCard>
 

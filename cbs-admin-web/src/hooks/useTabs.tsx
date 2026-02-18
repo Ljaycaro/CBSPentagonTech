@@ -8,7 +8,7 @@ export const useTabs = (tabs: TabInterface[]) => {
     const [currentTab, setCurrentTab] = useState<string>(tabs[0]?.id || '');
 
     const tabsElement = () => (
-        <div className="d-flex w-100 h-100 bg-transparent" style={{border: 'none', outline: 'none'}}>
+        <div className="d-flex w-100 h-100 bg-transparent" style={{borderBottom: '0.5px solid lightgray', outline: 'none'}}>
             {
                 tabs.map( (tab, index) => {
                     return (

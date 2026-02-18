@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
-import { data } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { useFetchBookings, type BookingInterface } from "../../hooks/api/useFetchBookings";
+import { Badge } from "./Badge";
 
 export const MinifiedBookings = () => {
+
     const [searchRegEx, setSearchRegEx] = useState('');
     const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>('list');
     const [filterBy, setFilterBy] = useState<'name' | 'date_added'>('name');
@@ -25,28 +26,30 @@ export const MinifiedBookings = () => {
 
     return (
         <div className="d-flex flex-column w-100 h-100">
-            <div className="d-flex w-100 justify-content-between align-items-center mb-3">
-                <h5 className="m-0 text-secondary">Recent Bookings</h5>
-                <a href="#" className="text-decoration-none">View All</a>
-            </div>
             <div className="d-flex flex-column w-100" style={{overflowY: 'auto'}}>
-                <div className="d-flex w-100 justify-content-between align-items-center mb-2">
-                    {headers.map( (h) => (
-                        <h6 key={h.key} className="m-0 text-gray-500" style={{width: '20%'}}>{h.label}</h6>
-                    ))}
-                </div>
                 {
                     filteredData.map( (booking, idx) => (
-                        <div key={idx} className="d-flex w-100 justify-content-between align-items-center mb-2">
-                            <p className="m-0" style={{width: '20%'}}>{booking.studentName}</p>
-                            <p className="m-0" style={{width: '20%'}}>{booking.facultyName}</p>
-                            <p className="m-0" style={{width: '20%'}}>{booking.priorityLevel}</p>
-                            <p className="m-0" style={{width: '20%'}}>{booking.status}</p>
-                            <p className="m-0" style={{width: '20%'}}>{booking.dateTime}</p>
+                        <div key={idx} className="d-flex w-100 justify-content-between align-items-center mb-2 flex-column px-3 py-2" style={(idx !== filteredData.length - 1) ? feedBorder : {}}>
+                            
+                            <div className="d-flex flex-row my-2 w-100">
+                                <div className="w-25 d-flex justify-content-center align-items-center"><img className="rounded-circle me-2" src="https://i.pravatar.cc/300" alt="User Avatar" style={{ width: '60%', borderRadius: '50%'}} /></div>
+                                <div className="d-flex flex-column w-75">
+                                    <h6 className="m-0"><b>{booking.studentName}</b></h6>
+                                    <p className="m-0 text-secondary"><b>To:</b> <u>{booking.facultyName} ( CS-EPC 322 )</u></p>
+                                    <div className="w-100 mt-2">
+                                        <Badge level="medium" text="In Progress"/>
+                                        <Badge level="high" text="High"/>
+                                    </div>                               
+                                </div>
+                            </div>
                         </div>
                     ))
                 }
             </div>
         </div>
     );
+}
+
+const feedBorder : React.CSSProperties = {
+    borderBottom: '0.5px solid lightgray',
 }
