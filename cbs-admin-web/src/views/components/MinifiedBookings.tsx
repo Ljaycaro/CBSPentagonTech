@@ -25,8 +25,8 @@ export const MinifiedBookings = () => {
     }, [searchRegEx, displayItemAs, filterBy, order]);
 
     return (
-        <div className="d-flex flex-column w-100 h-100">
-            <div className="d-flex flex-column w-100" style={{overflowY: 'auto'}}>
+        <div className="d-flex flex-column w-100 h-100"  style={{overflowY: 'auto'}}>
+            <div className="d-flex flex-column w-100" >
                 {
                     filteredData.map( (booking, idx) => (
                         <div key={idx} className="d-flex w-100 justify-content-between align-items-center mb-2 flex-column px-3 py-2" style={(idx !== filteredData.length - 1) ? feedBorder : {}}>

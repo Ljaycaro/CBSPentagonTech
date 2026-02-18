@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { SummaryCard } from "../../../components/cards/SummaryCard";
 import { GridContainer } from "../../../components/grid/GridContainer";
-import { SearchBar } from "../../../components/SearchBar";
 import { ProfileCard } from "../../../components/cards/ProfileCard";
 import { BookingTable } from "../../../components/table/Table";
 import { useFetchBookings, type BookingInterface } from "../../../hooks/api/useFetchBookings";

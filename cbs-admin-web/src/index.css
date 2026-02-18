@@ -30,6 +30,7 @@
 
 .text-primary {
   color: var(--text-color-primary) !important;
+  font-family: var(--primary-font);
 }
 
 .text-secondary {
