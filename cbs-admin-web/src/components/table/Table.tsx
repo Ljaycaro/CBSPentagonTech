@@ -265,7 +265,7 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
                 }}
               >
                 <span
-                  style={{ fontSize: 12, opacity: isCurrentMonth ? 1 : 0.4 }}
+                  style={{ fontSize: 20, opacity: isCurrentMonth ? 1 : 0.4 }}
                 >
                   {date.getDate()}
                 </span>
