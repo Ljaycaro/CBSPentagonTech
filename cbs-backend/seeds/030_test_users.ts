@@ -5,18 +5,18 @@ import { v4 as uuidv4 } from "uuid";
 export async function seed(knex: Knex): Promise<void> {
   const SALT = 10;
 
-  // Clear dependent tables (respect FK order)
+  // Clear dependent tables (FK order: deepest children first)
   await knex("tb_auth_token").del();
   await knex("tb_user_group").del();
-  await knex("tb_faculty").del();
   await knex("tb_student").del();
+  await knex("tb_faculty").del();
   await knex("tb_user").del();
 
   // Fetch groups
   const groups = await knex("tb_group").select("*");
-  const groupMap = Object.fromEntries(groups.map(g => [g.name, g.group_id]));
+  const groupMap = Object.fromEntries(groups.map((g: any) => [g.name, g.group_id]));
 
-  if (!groupMap.system_admin || !groupMap.faculty || !groupMap.student) {
+  if (!groupMap.system_admin || !groupMap.faculty_admin || !groupMap.faculty || !groupMap.student) {
     throw new Error("RBAC groups not seeded. Run 010_rbac seed first.");
   }
 
@@ -25,29 +25,43 @@ export async function seed(knex: Knex): Promise<void> {
   const course = await knex("tb_course").first();
 
   if (!department || !course) {
-    throw new Error("Departments/Courses not seeded. Run 020_departments_courses seed first.");
+    throw new Error("Departments/Courses not seeded. Run 020_departments_and_courses seed first.");
   }
 
   // Hash passwords
   const adminPassword = await bcrypt.hash("Admin123!", SALT);
   const studentPassword = await bcrypt.hash("Student123!", SALT);
   const facultyPassword = await bcrypt.hash("Faculty123!", SALT);
+  const facultyAdminPassword = await bcrypt.hash("FacultyAdmin123!", SALT);
 
   // Generate user IDs
   const adminId = uuidv4();
   const studentUserId = uuidv4();
   const facultyUserId = uuidv4();
+  const facultyAdminUserId = uuidv4(); 
 
   // Insert users
   await knex("tb_user").insert([
     {
       user_id: adminId,
-      school_id: "000000001",
+      school_id: "202300001",
       username: "admin.system",
       first_name: "System",
       last_name: "Administrator",
       email: "admin@school.edu",
       password_hash: adminPassword,
+      must_change_password: false,
+      created_at: new Date(),
+      updated_at: new Date(),
+    },
+    {
+      user_id: facultyAdminUserId,
+      school_id: "202600003", 
+      username: "lory.andrales",
+      first_name: "Lory",
+      last_name: "Andrales",
+      email: "loryandrales@nddu.edu.ph",
+      password_hash: facultyAdminPassword,
       must_change_password: false,
       created_at: new Date(),
       updated_at: new Date(),
@@ -86,6 +100,11 @@ export async function seed(knex: Knex): Promise<void> {
       created_at: new Date(),
     },
     {
+      user_id: facultyAdminUserId,
+      group_id: groupMap.faculty_admin,
+      created_at: new Date(),
+    },
+    {
       user_id: studentUserId,
       group_id: groupMap.student,
       created_at: new Date(),
@@ -97,13 +116,21 @@ export async function seed(knex: Knex): Promise<void> {
     },
   ]);
 
-  // Create faculty profile
-  await knex("tb_faculty").insert({
-    faculty_id: uuidv4(),
-    user_id: facultyUserId,
-    department_id: department.department_id,
-    created_at: new Date(),
-  });
+  // Create faculty profiles (faculty admin + faculty)
+  await knex("tb_faculty").insert([
+    {
+      faculty_id: uuidv4(),
+      user_id: facultyAdminUserId,
+      department_id: department.department_id,
+      created_at: new Date(),
+    },
+    {
+      faculty_id: uuidv4(),
+      user_id: facultyUserId,
+      department_id: department.department_id,
+      created_at: new Date(),
+    },
+  ]);
 
   // Create student profile
   await knex("tb_student").insert({

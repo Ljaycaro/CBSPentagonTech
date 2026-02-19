@@ -23,9 +23,9 @@ export async function seed(knex: Knex): Promise<void> {
   const perms = [
     { permission_id: uuidv4(), name: "admin:users:provision", description: "Create new users" },
     { permission_id: uuidv4(), name: "admin:users:assign_role" , description: "Assign Roles to users"},
-
-    { permission_id: uuidv4(), name: "facultyadmin:users:register", description: "Create new Faculty or Student users" },
-    { permission_id: uuidv4(), name: "facultyadmin:users:edit", description: "Edit Faculty or Student users info" },
+    { permission_id: uuidv4(), name: "admin:faculty:view" , description: "View faculty information"},
+    { permission_id: uuidv4(), name: "admin:users:remove" , description: "Remove users from system"},
+    { permission_id: uuidv4(), name: "admin:faculty:bookings:view" , description: "View Faculty Bookings"},
 
     { permission_id: uuidv4(), name: "faculty:app:access", description: "Access faculty application" },
     { permission_id: uuidv4(), name: "faculty:availability:manage", description: "Manage faculty Schedule" },
@@ -47,7 +47,7 @@ export async function seed(knex: Knex): Promise<void> {
    for (const p of perms) groupPerms.push({ group_id: G.system_admin, permission_id: p.permission_id });
 
    //faculty admin
-   ["admin:users:provision", "faculty:app:access", "faculty:availability:manage", "faculty:appointments:view"]
+   ["admin:users:provision","admin:users:assign_role","admin:users:remove","admin:faculty:view","admin:faculty:bookings:view", "faculty:app:access", "faculty:availability:manage", "faculty:appointments:view"]
     .forEach(name => groupPerms.push({ group_id: G.faculty_admin, permission_id: P[name] }));
 
     //faculty
