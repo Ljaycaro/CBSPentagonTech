@@ -305,18 +305,20 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
   return (
     <div className={"d-flex flex-column w-100 " + (className ?? "")}>
       {/* Controls */}
-      <div className="d-flex justify-content-between align-items-center mb-2">
-        <button onClick={goToToday}>Today</button>
-        <button onClick={goToPreviousMonth}>{"<"}</button>
+      <div className="d-flex justify-content-between align-items-center mb-3 py-2">
+        <button onClick={goToToday} className="text-secondary" style={{backgroundColor : 'transparent', border: 'none', fontWeight: '500'}}>Today</button>
+        <div className="d-flex flex-row justify-content-between" style={{maxWidth: '500px', minWidth: '300px'}}>
+          
+          <i onClick={goToPreviousMonth} className="bi bi-chevron-left" style={{fontSize: '1.6rem', fontWeight : '700'}}></i>
+          <p className="m-0 mx-2" style={{fontSize: '1.6rem', fontWeight: '700'}}>
+            {currentMonth.toLocaleString("default", {
+              month: "long",
+              year: "numeric",
+            })}
+          </p>
 
-        <strong>
-          {currentMonth.toLocaleString("default", {
-            month: "long",
-            year: "numeric",
-          })}
-        </strong>
-
-        <button onClick={goToNextMonth}>{">"}</button>
+          <i onClick={goToNextMonth} className="bi bi-chevron-right" style={{fontSize: '1.6rem', fontWeight : '700'}}></i>
+        </div>
 
         <div className="d-flex" style={{maxWidth : '400px'}}>
           {tabsElement()}

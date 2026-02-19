@@ -29,7 +29,7 @@ export const Calendar = () => {
                     }
                 </SummaryCard>
 
-                <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-column p-4" colStartEnd={['3', '9']} rowStartEnd={['2', '5']}>
+                <SummaryCard hasBorder={true} expandOnHover={false} hasCard={true} className="d-flex flex-column p-4" colStartEnd={['3', '9']} rowStartEnd={['2', '5']}>
                         <CalendarTable></CalendarTable>
                 </SummaryCard>
 
