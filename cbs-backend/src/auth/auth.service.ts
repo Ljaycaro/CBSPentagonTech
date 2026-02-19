@@ -1,8 +1,8 @@
 import bcrypt from "bcrypt";
 import  crypto  from "crypto";
 import { v4 as uuidv4 } from "uuid";
-import { tb_auth_token, tb_user, UserModel } from "../db";
-import { LoginDTO } from "./auth.type";
+import db, { tb_auth_token, tb_user} from "../db";
+import { RegisterDTO, LoginDTO } from "./auth.type";
 const SALT_ROUNDS = 10;
 const TOKEN_EXPIRY_HOURS = 24;
 
@@ -27,44 +27,135 @@ async function generateUsername(first: string, last: string, school_id: string){
   }
 }
 
-// admin only register 
+// action_user: system_admin or faculty_admin
 
-export async function registerUser(data :{
-  school_id: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-}){
-    const existing_school_id = await tb_user().where({ school_id: data.school_id}).first();
-    if(existing_school_id) throw new Error("School ID already exists");
+export async function registerUser(
+  action_user_id: string,
+  data :RegisterDTO
+){
+  return db.transaction(async (trx) =>{
+  // school ID validation
+  const schoolId = String(data.school_id ?? "").trim();
 
-    const existing_email = await tb_user().where({ email: data.email}).first();
-    if(existing_email) throw new Error("Email already exists");
+    const schoolIdPattern = /^\d{9}$/; // exactly 9 digits
+    if (!schoolIdPattern.test(schoolId)) {
+      throw new Error("School ID must be in the format YYYYXXXXX (9 digits), e.g. 2023XXXXX");
+    }
 
+    const yearPart = parseInt(schoolId.slice(0, 4), 10);
+    if (Number.isNaN(yearPart) || yearPart < 2000 || yearPart > 2099) {
+      throw new Error("School ID must start with a valid year (YYYY), e.g. 2023XXXXX");
+    }
+
+  // Ensures that role exists
+  const group = await trx("tb_group").where({name: data.role }).first();
+  if (!group) throw new Error(`Role not Found ${data.role}`);
+
+  // is actor system admin or faculty admin
+  const actorRoles = await trx("tb_user_group as ug").join("tb_group as g", "ug.group_id", "g.group_id")
+  .where("ug.user_id", action_user_id)
+  .select("g.name");
+
+  const roleSet = new Set(actorRoles.map((r: any) => r.name));
+  const isSystemAdmin = roleSet.has("system_admin");
+  const isFacultyAdmin = roleSet.has("faculty_admin");  
+
+  if (!isSystemAdmin && !isFacultyAdmin) throw new Error("Forbidden");
+  
+  
+  //If actor is faculty_admin, get their department_id (must be faculty profile)
+
+  let actorDept: string | null = null;
+  if(!isSystemAdmin && isFacultyAdmin){
+    const actorFaculty = await trx("tb_faculty").where({user_id: action_user_id }).first()
+    if (!actorFaculty) throw new Error("Faculty profile not found for faculty admin");
+    actorDept = actorFaculty.department_id;
+  }
+  // Validate required fields by role
+  if ((data.role === "faculty" || data.role === "faculty_admin") && !data.department_id){
+    throw new Error("department_id is required for faculty and faculty_admin roles");
+  }
+  if (data.role === "student" && (!data.course_id || !data.year_level)){
+    throw new Error("course_id and year_level are required for student role");
+  };
+
+  // Scope Enforcement: faculty_admin can only create users in their dept
+  if (isFacultyAdmin)
+  {
+    if (data.role === "faculty" || data.role === "faculty_admin"){
+      if (data.department_id !== actorDept) throw new Error("Cannot create user in another department");
+    }
+
+    if (data.role === "student"){
+      const course = await trx("tb_course").where({course_id: data.course_id}).first();
+      if (!course) throw new Error("Invalid course_id");
+      if (course.department_id !== actorDept) throw new Error("Cannot provision student outside your department");
+    }
+  }
+
+  //  Uniqueness checks
+    const existingSchool = await trx("tb_user").where({ school_id: data.school_id }).first();
+    if (existingSchool) throw new Error("School ID already exists");
+
+    const existingEmail = await trx("tb_user").where({ email: data.email }).first();
+    if (existingEmail) throw new Error("Email already exists");
+
+    // Create tb_user
     const user_id = uuidv4();
     const username = await generateUsername(data.first_name, data.last_name, data.school_id);
     const tempPassword = generateTempPassword();
-    const password_hash = await bcrypt.hash(tempPassword, SALT_ROUNDS);
+    const password_hash = await bcrypt.hash( tempPassword, SALT_ROUNDS);
 
-    await tb_user().insert({
+
+    await trx("tb_user").insert({
+      user_id,
+      school_id: data.school_id,
+      first_name: data.first_name,
+      last_name: data.last_name,
+      email: data.email,
+      password_hash,
+      must_change_password: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+
+    });
+
+     //  Assign role group
+    await trx("tb_user_group").insert({
+      user_id,
+      group_id: group.group_id,
+      created_at: new Date(),
+    });
+
+    //  Create profile row
+    if (data.role === "faculty" || data.role === "faculty_admin") {
+      await trx("tb_faculty").insert({
+        faculty_id: uuidv4(),
         user_id,
-        school_id: data.school_id,
-        username,
-        first_name: data.first_name,
-        last_name: data.last_name,
-        email: data.email,
-        password_hash,
-        must_change_password: true,
+        department_id: data.department_id,
         created_at: new Date(),
-        updated_at: new Date(),
-    } as any);
+      });
+    }
+
+    if (data.role === "student") {
+      await trx("tb_student").insert({
+        student_id: uuidv4(),
+        user_id,
+        course_id: data.course_id,
+        year_level: data.year_level,
+        created_at: new Date(),
+      });
+    }
 
     return {
-      user: {user_id, school_id: data.school_id, username, first_name: data.first_name, last_name: data.last_name, email: data.email}
-      , tempPassword
+      user: { user_id, school_id: data.school_id, username, email: data.email, role: data.role },
+      tempPassword, // show only once to admin
     };
+
+});
 }
 
+  
 
 export async function login(data: LoginDTO) {
   const user = await tb_user()
@@ -96,7 +187,7 @@ export async function login(data: LoginDTO) {
   };
 }
 
-export async function ChangePassword(data: {
+export async function changePassword(data: {
   user_id: string;
   old_password: string;
   new_password: string;
@@ -116,4 +207,8 @@ export async function ChangePassword(data: {
     updated_at: new Date(),
   }); 
   return { message: "Password changed successfully" };
+}
+
+export function logout(token: string) {
+  throw new Error("Function not implemented.");
 }

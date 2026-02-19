@@ -5,7 +5,7 @@ export interface LoginDTO {
 
 export type RoleName = "system_admin" | "faculty_admin" | "faculty" | "student";
 
-export interface ProvisionDTO {
+export interface RegisterDTO {
   role: RoleName;
   school_id: string;
   first_name: string;

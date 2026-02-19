@@ -47,7 +47,7 @@ export async function seed(knex: Knex): Promise<void> {
    for (const p of perms) groupPerms.push({ group_id: G.system_admin, permission_id: p.permission_id });
 
    //faculty admin
-   ["facultyadmin:users:register", "facultyadmin:users:edit", "faculty:app:access", "faculty:availability:manage", "faculty:appointments:view"]
+   ["admin:users:provision", "faculty:app:access", "faculty:availability:manage", "faculty:appointments:view"]
     .forEach(name => groupPerms.push({ group_id: G.faculty_admin, permission_id: P[name] }));
 
     //faculty
