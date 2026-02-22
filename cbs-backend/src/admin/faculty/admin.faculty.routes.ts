@@ -1,0 +1,8 @@
+import { FastifyInstance} from "fastify";
+import { requireAuth, requirePermission } from "../../auth/auth.middleware";
+import * as C from './admin.faculty.controller'
+
+export default async function adminFacultyRoutes(fastify: FastifyInstance) {
+  fastify.get('/faculty', { preHandler: [requireAuth, requirePermission('"admin:faculty:view"')] }, C.listFaculty);
+  fastify.post<{ Params: { faculty_id: string } }>('/faculty/:faculty_id/overview', { preHandler: [requireAuth, requirePermission('"admin:faculty:bookings:view"')] }, C.facultyOverview);
+}
