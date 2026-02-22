@@ -24,7 +24,7 @@ fastify.register(authRoutes, { prefix: "/auth" });
 async function start() {
   try {
     await db.raw("SELECT 1");
-    fastify.log.info("✅ Database connected");
+    fastify.log.info(" Database connected");
 
     await fastify.listen({ port: 3000, host: "0.0.0.0" });
   } catch (err) {
