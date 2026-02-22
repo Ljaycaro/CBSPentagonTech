@@ -65,7 +65,7 @@ export async function listFaculty(
   return { page: opts.page, limit: opts.limit, data: rows };
 }
 
-// B) Overview endpoint: profile + attributes + bookings
+// Overview endpoint: profile + attributes + bookings
 export async function getFacultyOverview(actor_user_id: string, faculty_id: string, month?: string) {
   const { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
 
@@ -90,10 +90,10 @@ export async function getFacultyOverview(actor_user_id: string, faculty_id: stri
 
   if (!faculty) throw new Error("Faculty not found");
 
-  // 2) scope check (faculty_admin only sees their department)
+  // scope check (faculty_admin only sees their department)
   if (!isSystemAdmin && faculty.department_id !== actorDept) throw new Error("Forbidden");
 
-  // 3) load user attributes (gender/age/contact/expertise)
+  //  load user attributes (gender/age/contact/expertise)
   const attrs = await db("tb_user_attribute")
     .where({ user_id: faculty.user_id })
     .select("attribute_key", "attribute_value");
@@ -102,7 +102,7 @@ export async function getFacultyOverview(actor_user_id: string, faculty_id: stri
   const attributes: Record<string, string> = {};
   for (const a of attrs) attributes[a.attribute_key] = a.attribute_value;
 
-  // 4) load bookings (appointments)
+  // load bookings (appointments)
   const bookingsQ = db("tb_appointment as a")
     .join("tb_student as s", "a.student_id", "s.student_id")
     .join("tb_user as su", "s.user_id", "su.user_id")
@@ -127,7 +127,7 @@ export async function getFacultyOverview(actor_user_id: string, faculty_id: stri
 
   const bookings = await bookingsQ;
 
-  // 5) stats (ex: total students catered)
+  // stats (ex: total students catered)
   const studentsRow = await db("tb_appointment")
     .where({ faculty_id })
     .countDistinct<{ count: any }>("student_id as count")
