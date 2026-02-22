@@ -9,6 +9,7 @@ export async function up(knex: Knex): Promise<void> {
     table.string("email", 50).unique();
     table.string("password_hash",255).notNullable();
     table.timestamp("created_at").defaultTo(knex.fn.now());
+    table.string("school_id", 20).unique().notNullable();
     table.timestamp("updated_at").notNullable().defaultTo(knex.fn.now());
   });
 }
