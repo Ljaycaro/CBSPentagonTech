@@ -41,7 +41,7 @@ export async function listFaculty(
       "u.first_name",
       "u.last_name",
       "u.email",
-      "d.department_name",
+      "d.name",
       "d.abbreviation"
     );
 
