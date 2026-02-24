@@ -22,6 +22,7 @@ const db = knex({
 
 export default db;
 export interface UserModel {
+  is_active: any;
   user_id: string;
   school_id: string;
   username: string;

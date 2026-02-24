@@ -32,3 +32,19 @@ export async function facultyOverview(
 
   return reply.send(result);
 }
+
+export async function removeFaculty(
+  req: FastifyRequest<{Params: { faculty_id: string }; Body: {confirm? : boolean;}}>,
+  reply: FastifyReply){
+    const actor_user_id = (req as any).user.user_id as string;
+    const { faculty_id } = req.params;
+
+   const confirm = Boolean((req.body as any)?.confirm); 
+    if (!confirm) {
+      return reply.status(400).send({ error: "Confirmation required to remove faculty" });
+    }
+
+    const result =await S.removeFaculty(actor_user_id, faculty_id);
+
+    return reply.send({result});
+  }

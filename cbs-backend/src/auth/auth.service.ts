@@ -158,12 +158,14 @@ export async function registerUser(
   
 
 export async function login(data: LoginDTO) {
+  
   const user = await tb_user()
     .where("username", data.identifier)
     .orWhere("email", data.identifier)
     .first();
 
   if (!user) throw new Error("Invalid username/email or password");
+  if (user.is_active !== true) throw new Error("User is deactivated");
 
   const match = await bcrypt.compare(data.password, user.password_hash);
   if (!match) throw new Error("Invalid username/email or password");

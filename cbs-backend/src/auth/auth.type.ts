@@ -1,6 +1,7 @@
 export interface LoginDTO {
   identifier: string; // username OR email
   password: string;
+
 }
 
 export type RoleName = "system_admin" | "faculty_admin" | "faculty" | "student";
