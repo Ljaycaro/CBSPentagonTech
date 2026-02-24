@@ -140,3 +140,34 @@ export async function getFacultyOverview(actor_user_id: string, faculty_id: stri
     bookings,
   };
 }
+
+export async function removeFaculty(actor_user_id: string, faculty_id: string){
+  const  { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
+  
+  
+
+  const faculty = await db("tb_faculty as f")
+  .join("tb_user as u", "f.user_id", "u.user_id")
+  .where("f.faculty_id", faculty_id)
+  .first();
+
+  if(faculty.user_id === actor_user_id) throw new Error("Cannot remove self");
+  if (!faculty) throw new Error("Faculty not found");
+
+  if (!isSystemAdmin && faculty.department_id !== actorDept) throw new Error("Forbidden");
+
+  return db.transaction(async (trx) => {
+    //deactivate
+    await trx("tb_user")
+    .where({user_id: faculty.user_id})
+    .update({ is_active: false,
+          deactivated_at: new Date(),
+          updated_at: new Date()
+    });
+
+    // revoke tokens
+    await trx("tb_auth_token").where({ user_id: faculty.user_id }).delete();
+
+    return { success: true, faculty_id, action: "deactivated" };
+  });
+}

@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import db from "./db";
 import authRoutes from "./auth/auth.routes";
 import adminFacultyRoutes from "./admin/faculty/admin.faculty.routes"
+import adminDashboardRoutes from "./admin/admin.dashboard/admin.dashboard.routes"
 
 const fastify = Fastify({ logger: true });
 
@@ -18,7 +19,7 @@ fastify.get("/health/db", async (_req, reply) => {
 // Routes
 
 fastify.register(adminFacultyRoutes, { prefix: "/admin" });
-
+fastify.register(adminDashboardRoutes, { prefix: "/admin" });
 fastify.register(authRoutes, { prefix: "/auth" });
 
 async function start() {
