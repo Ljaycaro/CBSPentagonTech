@@ -7,8 +7,8 @@ export async function seed(knex: Knex): Promise<void> {
 
   // Find seeded users (change these identifiers if your users differ)
   const admin = await knex("tb_user").where({ username: "admin.system" }).first();
-  const faculty = await knex("tb_user").where({ email: "loryandrales@nddu.edu.ph" }).first();
-  const student = await knex("tb_user").where({ email: "juan@student.edu" }).first();
+  const faculty = await knex("tb_user").where({ email: "maria@nddu.edu.ph" }).first();
+  const student = await knex("tb_user").where({ email: "louis.caro@nddu.edu.ph" }).first();
 
   if (!admin || !faculty || !student) {
     throw new Error("Seed users not found. Run your test user seed first.");
