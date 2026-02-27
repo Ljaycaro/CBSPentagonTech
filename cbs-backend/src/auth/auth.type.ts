@@ -1,18 +1,23 @@
 export interface LoginDTO {
   identifier: string; // username OR email
   password: string;
+
 }
-
-export type RoleName = "system_admin" | "faculty_admin" | "faculty" | "student";
-
-export interface RegisterDTO {
-  role: RoleName;
+export interface RegisterStudentDTO {
   school_id: string;
   first_name: string;
   last_name: string;
   email: string;
+  course_id: string;
+  year_level: number;
+}
 
-  department_id?: string; // required for faculty/faculty_admin
-  course_id?: string;     // required for student
-  year_level?: number;    // required for student
+export interface RegisterFacultyDTO {
+  school_id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  department_id: string;
+  // Optional: allow provisioning faculty_admin via a separate route if you want later
+  // is_admin?: boolean;
 }
