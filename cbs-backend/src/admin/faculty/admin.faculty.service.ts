@@ -40,6 +40,7 @@ export async function listFaculty(
       "u.school_id",
       "u.first_name",
       "u.last_name",
+      "u.profile_photo_url",
       "u.email",
       "d.name",
       "d.abbreviation"
@@ -83,6 +84,7 @@ export async function getFacultyOverview(actor_user_id: string, faculty_id: stri
       "u.first_name",
       "u.last_name",
       "u.email",
+      "u.profile_photo_url",
       "d.name as department_name",
       "d.abbreviation as department_abbr"
     )

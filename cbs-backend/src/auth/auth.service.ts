@@ -122,6 +122,7 @@ export async function registerStudent(action_user_id: string, data: RegisterStud
       is_active: true,
       created_at: new Date(),
       updated_at: new Date(),
+      profile_photo_url: data.profile_photo_url ?? "/uploads/profile/student/student_default.png",
     });
 
     // Assign group
@@ -186,6 +187,7 @@ export async function registerFaculty(action_user_id: string, data: RegisterFacu
       password_hash,
       must_change_password: true,
       is_active: true,
+      profile_photo_url: data.profile_photo_url ?? "/uploads/profile/faculty/faculty_default.png",
       created_at: new Date(),
       updated_at: new Date(),
     });
