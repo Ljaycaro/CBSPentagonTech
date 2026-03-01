@@ -42,7 +42,7 @@ export function requirePermission(permissionName: string) {
     (req as any).user.permissions = [...perms];
 
     if (!perms.has(permissionName)) {
-      return reply.status(403).send({ error: "Forbidden!" });
+      return reply.status(403).send({ error: "Forbidden" });
     }
   };
 }
