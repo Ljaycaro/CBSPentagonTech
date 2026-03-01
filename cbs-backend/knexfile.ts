@@ -22,7 +22,11 @@ export const config: { [key: string]: Knex.Config } = {
     },
     migrations: {
       directory: path.resolve(__dirname, 'migrations')
+    },
+    seeds: {
+      directory: path.resolve(__dirname, 'seeds') 
     }
+    
   },
 
   production: {
