@@ -102,7 +102,7 @@ export async function getDashboard(actor_user_id: string, month?: string) {
   // Chart: bookings per week in selected month
   // -----------------------
   // We’ll return 5 buckets: Week 1..Week 5 based on day-of-month ranges.
-  // (Simple, consistent with your UI.)
+  // (Simple, consistent with our UI.)
   const chartQ = db("tb_appointment as a")
     .where("a.date", ">=", start)
     .andWhere("a.date", "<", end);

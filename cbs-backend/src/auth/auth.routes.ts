@@ -29,7 +29,7 @@ export default async function authRoutes(fastify: FastifyInstance) {
   fastify.post(
     "/logout",
     { preHandler: [requireAuth] },
-    AuthController.logout
+    AuthController.logoutSafe
   );
 
   fastify.post(
@@ -37,4 +37,10 @@ export default async function authRoutes(fastify: FastifyInstance) {
     { preHandler: [requireAuth] },
     AuthController.logoutAll
   );
+
+  fastify.post(
+    "/get-user-info",
+    { preHandler: [requireAuth] },
+    AuthController.getLoggedInUserInfo
+  )
 }

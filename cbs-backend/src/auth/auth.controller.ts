@@ -60,10 +60,30 @@ export async function changePassword(
   }
 }
 
+/**
+ * This code is okay but can be exploited.
+ * If someone else knows the token, they can log out the user without their consent.
+ * We can directly logout the user that requested this action, without needing the token from the request header.
+ */
 export async function logout(req: FastifyRequest, reply: FastifyReply) {
   try {
     const token = (req as any).auth?.token as string;
     if (!token) return reply.status(401).send({ error: "Unauthorized" });
+
+    const result = await AuthService.logout(token);
+    return reply.send(result);
+  } catch (err: any) {
+    return reply.status(400).send({ error: err.message });
+  }
+}
+
+export async function logoutSafe(req: FastifyRequest, reply: FastifyReply) {
+  try {
+    const {token} = (req as any).auth;
+
+    if (!token) {
+      return reply.status(401).send({ error: "You are trying to access a protected route without a valid token." });
+    }
 
     const result = await AuthService.logout(token);
     return reply.send(result);
@@ -79,6 +99,25 @@ export async function logoutAll(req: FastifyRequest, reply: FastifyReply) {
 
     const result = await AuthService.logoutAll(user_id);
     return reply.send(result);
+  } catch (err: any) {
+    return reply.status(400).send({ error: err.message });
+  }
+}
+
+export async function getLoggedInUserInfo(
+  req: FastifyRequest,
+  reply: FastifyReply
+) {
+  try {
+    const user = (req as any).user;
+
+    if (!user) {
+      return reply.status(401).send({ error: "Unauthorized" });
+    }
+
+    return reply.send({
+      user,
+    });
   } catch (err: any) {
     return reply.status(400).send({ error: err.message });
   }

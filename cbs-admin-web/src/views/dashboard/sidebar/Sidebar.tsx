@@ -11,6 +11,7 @@ import { Student } from "../mainview/Students";
 import { Feedbacks } from "../mainview/Feedbacks";
 import { Bookings } from "../mainview/Bookings";
 import { Calendar } from "../mainview/Calendar";
+import { useAuth } from "../../../hooks/auth";
 
 export const Sidebar = () => {
 
@@ -18,6 +19,8 @@ export const Sidebar = () => {
     const mainViewContext = useContext(MainViewContext);
 
     const [activeNavItem, setActiveNavItem] = useState<string>("");
+
+    const {logout} = useAuth();
 
     return (
         <div className={`${stylesheet.sidebar} ${sidebarOpenContext.sidebarOpen ? '' : stylesheet['hide-sidebar']} d-flex pt-2 flex-column`} >
@@ -46,7 +49,7 @@ export const Sidebar = () => {
                 <hr/>
                 <SidebarNavGroup>
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Roles & Permissions" icon={<i className="bi bi-person-workspace"></i>} id="roles-permissions" />
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Logout" icon={<i className="bi bi-people"></i>} id="logout" />
+                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{logout()}} name="Logout" icon={<i className="bi bi-box-arrow-right"></i>} id="logout" />
                 </SidebarNavGroup>
                 
                 
