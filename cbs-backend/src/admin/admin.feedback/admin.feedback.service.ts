@@ -146,7 +146,6 @@ export async function setFeedbackVisibility(actor: any, feedback_id: string, is_
     throw new Error("Feedback visibility is not supported yet (tb_feedback.is_visible missing).");
   }
 
-  // If faculty_admin, ensure feedback belongs to their dept
   if (isFacultyAdmin && !isSystemAdmin) {
     const row = await db("tb_feedback as f")
       .join("tb_appointment as a", "f.appointment_id", "a.appointment_id")
