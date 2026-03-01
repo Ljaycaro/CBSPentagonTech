@@ -1,21 +1,41 @@
 // src/server.ts
 import Fastify from "fastify";
-import cors from "@fastify/cors";
+import db from "./db";
+import authRoutes from "./auth/auth.routes";
+import adminFacultyRoutes from "./admin/faculty/admin.faculty.routes"
+import adminDashboardRoutes from "./admin/admin.dashboard/admin.dashboard.routes"
+import adminStudentRoutes from "./admin/admin.student/admin.student.routes";
+import adminFeedbackRoutes from "./admin/admin.feedback/admin.feedback.routes"; 
+import adminBookingRoutes from "./admin/admin.booking/admin.booking.routes";
+const fastify = Fastify({ logger: true });
 
-const start = async () => {
-  const app = Fastify({ logger: true });
-
-  // enable CORS (dev)
-  await app.register(cors, { origin: "*" });
-
+fastify.get("/health/db", async (_req, reply) => {
   try {
-    await app.listen({ port: 3000 });
-    console.log("Server running on http://localhost:3000");
+    await db.raw("SELECT 1");
+    return reply.send({ ok: true, db: "connected" });
+  } catch (e: any) {
+    return reply.status(500).send({ ok: false, db: "down", error: e.message });
+  }
+});
+
+// Routes
+fastify.register(adminBookingRoutes, { prefix: "/admin" });
+fastify.register(adminFeedbackRoutes, { prefix: "/admin" });
+fastify.register(adminStudentRoutes, { prefix: "/admin" });
+fastify.register(adminFacultyRoutes, { prefix: "/admin" });
+fastify.register(adminDashboardRoutes, { prefix: "/admin" });
+fastify.register(authRoutes, { prefix: "/auth" });
+
+async function start() {
+  try {
+    await db.raw("SELECT 1");
+    fastify.log.info(" Database connected");
+
+    await fastify.listen({ port: 3000, host: "0.0.0.0" });
   } catch (err) {
-    app.log.error(err);
+    fastify.log.error(err);
     process.exit(1);
   }
-
 }
 
 start();
