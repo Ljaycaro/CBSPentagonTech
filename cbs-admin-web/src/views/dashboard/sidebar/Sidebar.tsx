@@ -9,6 +9,9 @@ import { Faculty } from "../mainview/Faculty";
 import pentagon from "./../../../assets/pentagon.png";
 import { Student } from "../mainview/Students";
 import { Feedbacks } from "../mainview/Feedbacks";
+import { Bookings } from "../mainview/Bookings";
+import { Calendar } from "../mainview/Calendar";
+import { useAuth } from "../../../hooks/auth";
 
 export const Sidebar = () => {
 
@@ -16,6 +19,8 @@ export const Sidebar = () => {
     const mainViewContext = useContext(MainViewContext);
 
     const [activeNavItem, setActiveNavItem] = useState<string>("");
+
+    const {logout} = useAuth();
 
     return (
         <div className={`${stylesheet.sidebar} ${sidebarOpenContext.sidebarOpen ? '' : stylesheet['hide-sidebar']} d-flex pt-2 flex-column`} >
@@ -32,11 +37,11 @@ export const Sidebar = () => {
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Faculty" icon={<i className="bi bi-person-workspace"></i>} id="faculty" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Student />); setActiveNavItem("students")}} name="Students" icon={<i className="bi bi-people"></i>} id="students" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Feedbacks />); setActiveNavItem("feedbacks")}} name="Feedabacks" icon={<i className="bi bi-chat-square-text"></i>} id="feedbacks" />
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Bookings" icon={<i className="bi bi-people"></i>} id="bookings" />
+                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Bookings />); setActiveNavItem("bookings")}} name="Bookings" icon={<i className="bi bi-list-check"></i>} id="bookings" />
                 </SidebarNavGroup>
                 <hr/>
                 <SidebarNavGroup name="pages">
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Calendar" icon={<i className="bi bi-speedometer2"></i>} id="calendar" />
+                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Calendar />); setActiveNavItem("calendar")}} name="Calendar" icon={<i className="bi bi-calendar-week"></i>} id="calendar" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="To-Do" icon={<i className="bi bi-person-workspace"></i>} id="todo" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Contact" icon={<i className="bi bi-people"></i>} id="contact" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Reports" icon={<i className="bi bi-people"></i>} id="reports" />
@@ -44,7 +49,7 @@ export const Sidebar = () => {
                 <hr/>
                 <SidebarNavGroup>
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Roles & Permissions" icon={<i className="bi bi-person-workspace"></i>} id="roles-permissions" />
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Logout" icon={<i className="bi bi-people"></i>} id="logout" />
+                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{logout()}} name="Logout" icon={<i className="bi bi-box-arrow-right"></i>} id="logout" />
                 </SidebarNavGroup>
                 
                 

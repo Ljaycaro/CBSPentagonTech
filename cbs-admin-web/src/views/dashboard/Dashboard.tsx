@@ -20,8 +20,6 @@ export const Dashboard = () => {
         setMainViewState(node);
     }
     
-    const userContext = useOutletContext<{ user: { name: string } }>();
-    
     return (
         <MainViewContext.Provider value={{mainView, setMainView}}>
             <SidebarOpenContext.Provider value={{sidebarOpen, setSidebarOpen}}>

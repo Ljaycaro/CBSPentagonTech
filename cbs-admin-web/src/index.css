@@ -30,12 +30,16 @@
 
 .text-primary {
   color: var(--text-color-primary) !important;
+  font-family: var(--primary-font);
 }
 
 .text-secondary {
   color: var(--text-color-secondary) !important;
 }
 
+.color-primary {
+  background-color: var(--primary-color) !important;
+}
 
 body {
   margin: 0;

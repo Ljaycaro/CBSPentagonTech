@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { SearchBar } from '../../../components/SearchBar'
 import { SidebarOpenContext } from '../Dashboard';
 import { NotificationIcon, NotificationPanel, type NotificationItem } from '../../../components/Notification';
@@ -16,9 +16,22 @@ export const MainViewNavbar = () => {
 
     const sidebarOpenContext = useContext(SidebarOpenContext);
     const [isBurgerHovered, setBurgerHovered] = useState(false);
+    const [username, setUsername] = useState<string>();
 
     const defaultStyle = {border: '0.25px solid lightgray', borderRadius: '12px'};
     const hoverStyle = {backgroundColor: 'var(--light-gray-color)'};
+
+    useEffect( () => {
+
+        try {          
+            const userObject = JSON.parse(sessionStorage.getItem("auth_user") ?? 'null');
+            console.log("User Object from sessionStorage:", userObject);
+            setUsername(userObject.username);
+        } catch (e) {
+            setUsername("");
+        }
+
+    }, []);
 
     return (
         <nav className="d-flex align-items-center justify-content-between gap-3 p-3 w-100" style={{zIndex: '9999', backgroundColor: 'var(--secondary-color)', maxHeight: '80px', height: '80px', position: 'fixed'}}>
@@ -37,7 +50,7 @@ export const MainViewNavbar = () => {
                     <div className="d-flex align-items-center my-1" style={{cursor: 'pointer', borderLeft: '0.25px solid lightgray'}}>
                         <img className="rounded-circle mx-2" src="https://i.pravatar.cc/300" alt="User Avatar" style={{width: '36px', height: '36px', borderRadius: '50%'}} />
                         <div className="d-flex flex-column ms-2">
-                            <span className="text-primary" style={{fontWeight: '600'}}>John Doe</span>
+                            <span className="text-primary" style={{fontWeight: '600'}}>{username}</span>
                             <span className="text-primary" style={{fontSize: '0.8rem', color: 'var(--muted-color)'}}>Admin</span>
                         </div>
                         <div className='d-flex justify-content-center align-items-center mx-3' style={{border: '0.25px solid gray', borderRadius: '8px', width: '16px', height: '16px'}}>

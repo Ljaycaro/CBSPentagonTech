@@ -3,8 +3,17 @@ import Fastify from "fastify";
 import db from "./db";
 import authRoutes from "./auth/auth.routes";
 import adminFacultyRoutes from "./admin/faculty/admin.faculty.routes"
-
+import adminDashboardRoutes from "./admin/admin.dashboard/admin.dashboard.routes"
+import adminStudentRoutes from "./admin/admin.student/admin.student.routes";
+import adminFeedbackRoutes from "./admin/admin.feedback/admin.feedback.routes"; 
+import adminBookingRoutes from "./admin/admin.booking/admin.booking.routes";
+import cors from "@fastify/cors";
 const fastify = Fastify({ logger: true });
+
+await fastify.register(cors, {
+  origin: "http://localhost:5173",
+  credentials: true,
+});
 
 fastify.get("/health/db", async (_req, reply) => {
   try {
@@ -16,9 +25,11 @@ fastify.get("/health/db", async (_req, reply) => {
 });
 
 // Routes
-
+fastify.register(adminBookingRoutes, { prefix: "/admin" });
+fastify.register(adminFeedbackRoutes, { prefix: "/admin" });
+fastify.register(adminStudentRoutes, { prefix: "/admin" });
 fastify.register(adminFacultyRoutes, { prefix: "/admin" });
-
+fastify.register(adminDashboardRoutes, { prefix: "/admin" });
 fastify.register(authRoutes, { prefix: "/auth" });
 
 async function start() {

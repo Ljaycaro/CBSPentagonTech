@@ -2,16 +2,22 @@
 import { FastifyInstance } from "fastify";
 import * as AuthController from "./auth.controller";
 import { requireAuth, requirePermission } from "./auth.middleware";
-import { RegisterDTO } from "./auth.type";
+import { RegisterFacultyDTO, RegisterStudentDTO } from "./auth.type";
 
 export default async function authRoutes(fastify: FastifyInstance) {
   fastify.post("/login", AuthController.login);
 
   // Admin-only provision (system_admin or faculty_admin, via permission)
-  fastify.post<{ Body: RegisterDTO }>(
-    "/provision",
+  fastify.post<{ Body: RegisterStudentDTO }>(
+    "/register/student",
     { preHandler: [requireAuth, requirePermission("admin:users:provision")] },
-    AuthController.register
+    AuthController.regiterStudent
+  );
+
+  fastify.post<{ Body: RegisterFacultyDTO }>(
+    "/register/faculty",
+    { preHandler: [requireAuth, requirePermission("admin:users:provision")] },
+    AuthController.registerFaculty
   );
 
   fastify.post<{ Body: { old_password: string; new_password: string } }>(
@@ -23,7 +29,7 @@ export default async function authRoutes(fastify: FastifyInstance) {
   fastify.post(
     "/logout",
     { preHandler: [requireAuth] },
-    AuthController.logout
+    AuthController.logoutSafe
   );
 
   fastify.post(
@@ -31,4 +37,10 @@ export default async function authRoutes(fastify: FastifyInstance) {
     { preHandler: [requireAuth] },
     AuthController.logoutAll
   );
+
+  fastify.post(
+    "/get-user-info",
+    { preHandler: [requireAuth] },
+    AuthController.getLoggedInUserInfo
+  )
 }

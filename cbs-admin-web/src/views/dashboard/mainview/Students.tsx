@@ -4,6 +4,7 @@ import { GridContainer } from "../../../components/grid/GridContainer";
 import { SearchBar } from "../../../components/SearchBar";
 import { ProfileCard } from "../../../components/cards/ProfileCard";
 import { BookingTable } from "../../../components/table/Table";
+import { useFetchStudents, type StudentInterface } from "../../../hooks/api/useFetchStudents";
 
 export const Student = () => {
 
@@ -11,55 +12,8 @@ export const Student = () => {
     const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>('list');
     const [filterBy, setFilterBy] = useState<'name' | 'date_added'>('name');
     const [order, setOrder] = useState<'asc' | 'desc'>('asc');
-    const [filteredData, setFilteredData] = useState<{ name: string, program: string, yearLevel: string, collegeDepartment: string }[]>([]);
-
-
-    const data = [
-        { name: 'Ethan Van Q. Gamat', program: 'Computer Science', yearLevel: '3rd', collegeDepartment: 'CEAT Department' },
-        { name: 'Jaesar Justin P. Malunes', program: 'Information Technology', yearLevel: '2nd', collegeDepartment: 'CEAT Department' },
-        { name: 'Louis Jay Caro', program: 'Nursing', yearLevel: '3rd', collegeDepartment: 'CHS Department' },
-        { name: 'Christian Gales', program: 'Hospitality Management', yearLevel: '3rd', collegeDepartment: 'BC Department' },
-        { name: 'Jevin Soubiron', program: 'Accountancy', yearLevel: '4th', collegeDepartment: 'BC Department' },
-        { name: 'Maria Angelica Dela Cruz', program: 'Business Administration', yearLevel: '2nd', collegeDepartment: 'BC Department' },
-        { name: 'Rafael S. Mendoza', program: 'Psychology', yearLevel: '1st', collegeDepartment: 'CAS Department' },
-        { name: 'Angela Marie Santos', program: 'Education', yearLevel: '2nd', collegeDepartment: 'COE Department' },
-        { name: 'Mark Anthony Reyes', program: 'Civil Engineering', yearLevel: '4th', collegeDepartment: 'CEAT Department' },
-        { name: 'Kimberly Joy Torres', program: 'Mechanical Engineering', yearLevel: '4th', collegeDepartment: 'CEAT Department' },
-        { name: 'Jonathan Paul Rivera', program: 'Electrical Engineering', yearLevel: '3rd', collegeDepartment: 'CEAT Department' },
-        { name: 'Nicole Faith Hernandez', program: 'Architecture', yearLevel: '5th', collegeDepartment: 'CEAT Department' },
-        { name: 'Aaron Miguel Castillo', program: 'Agriculture', yearLevel: '2nd', collegeDepartment: 'CA Department' },
-        { name: 'Chloe Mae Delos Santos', program: 'Medical Technology', yearLevel: '3rd', collegeDepartment: 'CHS Department' },
-        { name: 'Vincent Dela Fuente', program: 'Pharmacy', yearLevel: '4th', collegeDepartment: 'CHS Department' },
-        { name: 'Patricia Gomez', program: 'Social Work', yearLevel: '1st', collegeDepartment: 'CAS Department' },
-        { name: 'Samuel Cruz', program: 'Political Science', yearLevel: '2nd', collegeDepartment: 'CAS Department' },
-        { name: 'Teresa Lopez', program: 'Criminology', yearLevel: '3rd', collegeDepartment: 'CAS Department' },
-        { name: 'Diego Ramos', program: 'Fine Arts', yearLevel: '1st', collegeDepartment: 'CAS Department' },
-        { name: 'Gabrielle Santos', program: 'Biology', yearLevel: '2nd', collegeDepartment: 'CAS Department' },
-        { name: 'Hannah Joy Perez', program: 'Chemistry', yearLevel: '3rd', collegeDepartment: 'CAS Department' },
-        { name: 'Miguel Antonio Lao', program: 'Mathematics', yearLevel: '2nd', collegeDepartment: 'CAS Department' },
-        { name: 'Sarah Lynn Bautista', program: 'Communication', yearLevel: '1st', collegeDepartment: 'CAS Department' },
-        { name: 'Leo Sanchez', program: 'Physical Education', yearLevel: '2nd', collegeDepartment: 'COE Department' },
-        { name: 'Isabella Marie Navarro', program: 'Information Systems', yearLevel: '3rd', collegeDepartment: 'BC Department' }
-    ];
-
-    const label = [
-        {
-            key : 'name',
-            label : 'NAME'
-        },
-        {
-            key : 'program',
-            label : 'PROGRAM'
-        },
-        {
-            key : 'yearLevel',
-            label : 'YEAR LEVEL'
-        },
-        {
-            key : 'collegeDepartment',
-            label : 'COLLEGE DEPARTMENT'
-        }
-    ];
+    const [filteredData, setFilteredData] = useState<StudentInterface[]>([]);
+    const {fetch, headers} = useFetchStudents();
 
     const toggleDisplayItem = () => {
         if(displayItemAs == 'list') setDisplayItemAs('grid');
@@ -67,13 +21,18 @@ export const Student = () => {
     }
 
     useEffect(() => {
-        try {
-            const searchExp = new RegExp(searchRegEx);
-            const fd = data.filter((e) => e.name.match(searchExp));
-            setFilteredData(fd);
-        } catch (err) {
-            setFilteredData(data);
+        const fetchData = async () => {
+            try {
+                const searchExp = new RegExp(searchRegEx);
+                const data = await fetch();
+                const fd = data.filter((e) => e.name.match(searchExp));
+                setFilteredData(fd);
+            } catch (err) {
+                setFilteredData([]);
+            }
         }
+
+        fetchData();
     }, [searchRegEx, displayItemAs, filterBy, order]);
 
     return (
@@ -101,7 +60,7 @@ export const Student = () => {
                         <div className="h-100" style={{borderLeft: '0.25px solid lightgray'}}></div>
                         <div className="d-flex w-100 justify-content-center align-items-center">
                             {/* <i style={{fontSize: '1.2rem'}} className="bi bi-grid"></i> */}
-                            <h6 className="m-0 text">ASC</h6>
+                            <h6 className="m-0 text">A-Z</h6>
                         </div>
                         
                     </div>
@@ -118,7 +77,7 @@ export const Student = () => {
                         )
                     }) : (
                         <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['1', '6']} rowStartEnd={['3', '6']}>
-                            <BookingTable header={label} data={filteredData}/>
+                            <BookingTable header={headers} data={filteredData}/>
                         </SummaryCard>
                     )
                 }

@@ -6,7 +6,7 @@ export const PublicRoute = ({ children }: { children: React.ReactElement }) => {
   const { isAuthenticated } = useAuth()
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />
+    return <Navigate to="/user/dashboard" replace />
   }
 
   return <>{children}</>
