@@ -10,14 +10,21 @@ export async function up(knex: Knex): Promise<void> {
             }
         )
         .defaultTo("medium")
-        .notNullable()
+        .notNullable();
     });
 
-    const hasIsUrgent = await knex.schema.hasColumn("tb_appointment", "is_urgent");
-    if (hasIsUrgent){
-        await knex("tb_appointment").update({priority: "high"}).where({"is_urgent": true});
+    const hasReason = await knex.schema.hasColumn("tb_appointment", "reason");
+    if (!hasReason) {
+      await knex.schema.alterTable("tb_appointment", (table) => {
+        table.text("reason").nullable();
+      });
+    }
 
-        await knex("tb_appointment").update({priority: "medium"}).where({"is_urgent": false});
+    const hasIsUrgent = await knex.schema.hasColumn("tb_appointment", "is_urgent");
+    if (hasIsUrgent) {
+        await knex("tb_appointment").update({ priority: "high" }).where({ is_urgent: true });
+
+        await knex("tb_appointment").update({ priority: "medium" }).where({ is_urgent: false });
 
         await knex.schema.alterTable("tb_appointment", (table) => {
             table.dropColumn("is_urgent");
@@ -28,6 +35,13 @@ export async function up(knex: Knex): Promise<void> {
 
 
 export async function down(knex: Knex): Promise<void> {
+  const hasReason = await knex.schema.hasColumn("tb_appointment", "reason");
+  if (hasReason) {
+    await knex.schema.alterTable("tb_appointment", (table) => {
+      table.dropColumn("reason");
+    });
+  }
+
   // bring back is_urgent (optional)
   await knex.schema.alterTable("tb_appointment", (table) => {
     table.boolean("is_urgent").notNullable().defaultTo(false);
