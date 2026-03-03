@@ -6,6 +6,7 @@ import { RegisterFacultyDTO, RegisterStudentDTO, LoginDTO } from "./auth.type";
 
 const TOKEN_EXPIRY_HOURS = 24;
 const SALT_ROUNDS = 10;
+const RESET_TOKEN_EXPIRY_MINUTES = 30;
 
 function generateTempPassword(length = 12) {
   return crypto.randomBytes(18).toString("base64url").slice(0, length);
@@ -13,6 +14,87 @@ function generateTempPassword(length = 12) {
 
 function normalizeUsernamePart(s: string) {
   return s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+function hashResetToken(token: string) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+async function sendPasswordResetNotification(user: any, rawToken: string, expiresAt: Date) {
+  const emailWebhookUrl = String(process.env.PASSWORD_RESET_EMAIL_WEBHOOK_URL ?? "").trim();
+  const smsWebhookUrl = String(process.env.PASSWORD_RESET_SMS_WEBHOOK_URL ?? "").trim();
+
+  const resetLinkTemplate = String(process.env.PASSWORD_RESET_URL_TEMPLATE ?? "").trim();
+  const resetLink = resetLinkTemplate
+    ? resetLinkTemplate.replace("{token}", encodeURIComponent(rawToken))
+    : "";
+
+  const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+  const recipients = {
+    email: String(user.email ?? "").trim(),
+    phone:
+      String(
+        user.phone_number ??
+          user.mobile_number ??
+          user.contact_number ??
+          user.phone ??
+          "",
+      ).trim(),
+  };
+
+  const jobs: Promise<Response>[] = [];
+
+  if (emailWebhookUrl && recipients.email) {
+    jobs.push(
+      fetch(emailWebhookUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          channel: "email",
+          to: recipients.email,
+          user_id: user.user_id,
+          username: user.username,
+          name: fullName,
+          token: rawToken,
+          expires_at: expiresAt.toISOString(),
+          reset_link: resetLink,
+        }),
+      }),
+    );
+  }
+
+  if (smsWebhookUrl && recipients.phone) {
+    jobs.push(
+      fetch(smsWebhookUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          channel: "sms",
+          to: recipients.phone,
+          user_id: user.user_id,
+          username: user.username,
+          name: fullName,
+          token: rawToken,
+          expires_at: expiresAt.toISOString(),
+          reset_link: resetLink,
+        }),
+      }),
+    );
+  }
+
+  if (jobs.length === 0) {
+    console.warn("Password reset notification skipped: no webhook/recipient configured.");
+    return;
+  }
+
+  const results = await Promise.allSettled(jobs);
+  for (const result of results) {
+    if (result.status === "rejected") {
+      console.error("Password reset notification failed:", result.reason);
+    } else if (!result.value.ok) {
+      console.error("Password reset notification failed with status:", result.value.status);
+    }
+  }
 }
 
 async function generateUsername(first: string, last: string, school_id: string, trx: any) {
@@ -246,6 +328,80 @@ export async function login(data: LoginDTO) {
     expires_at,
     must_change_password: user.must_change_password === true,
   };
+}
+
+export async function forgotPassword(data: { identifier: string }) {
+  const identifier = String(data.identifier ?? "").trim();
+  if (!identifier) throw new Error("identifier is required");
+
+  const genericResponse = {
+    success: true,
+    message: "If the account exists, a reset link has been generated.",
+  };
+
+  const user = await tb_user()
+    .where("username", identifier)
+    .orWhere("email", identifier)
+    .first();
+
+  if (!user || user.is_active !== 1) {
+    return genericResponse;
+  }
+
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashResetToken(rawToken);
+  const expires_at = new Date(Date.now() + RESET_TOKEN_EXPIRY_MINUTES * 60 * 1000);
+
+  await tb_user()
+    .where({ user_id: user.user_id })
+    .update({
+      password_reset_token: tokenHash,
+      password_reset_expires_at: expires_at,
+      updated_at: new Date(),
+    });
+
+  if (process.env.NODE_ENV !== "production") {
+    return { ...genericResponse, reset_token: rawToken, expires_at };
+  }
+
+  await sendPasswordResetNotification(user, rawToken, expires_at);
+
+  return genericResponse;
+}
+
+export async function resetForgottenPassword(data: { token: string; new_password: string }) {
+  const token = String(data.token ?? "").trim();
+  const newPassword = String(data.new_password ?? "");
+
+  if (!token) throw new Error("token is required");
+  if (newPassword.length < 8) throw new Error("new_password must be at least 8 characters");
+
+  const tokenHash = hashResetToken(token);
+  const user = await tb_user()
+    .where({ password_reset_token: tokenHash })
+    .andWhere("password_reset_expires_at", ">", new Date())
+    .first();
+
+  if (!user) throw new Error("Invalid or expired reset token");
+
+  const newHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+
+  await db.transaction(async (trx) => {
+    await trx("tb_user")
+      .where({ user_id: user.user_id })
+      .update({
+        password_hash: newHash,
+        must_change_password: false,
+        password_changed_at: new Date(),
+        password_reset_token: null,
+        password_reset_expires_at: null,
+        updated_at: new Date(),
+      });
+
+    await trx("tb_auth_token").where({ user_id: user.user_id }).del();
+  });
+
+  return { success: true, message: "Password reset successful. Please log in again." };
 }
 
 export async function changePassword(data: {

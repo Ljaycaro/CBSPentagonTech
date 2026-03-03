@@ -30,6 +30,24 @@ export declare function login(data: LoginDTO): Promise<{
     expires_at: Date;
     must_change_password: boolean;
 }>;
+export declare function forgotPassword(data: {
+    identifier: string;
+}): Promise<{
+    success: boolean;
+    message: string;
+} | {
+    reset_token: string;
+    expires_at: Date;
+    success: boolean;
+    message: string;
+}>;
+export declare function resetForgottenPassword(data: {
+    token: string;
+    new_password: string;
+}): Promise<{
+    success: boolean;
+    message: string;
+}>;
 export declare function changePassword(data: {
     user_id: string;
     old_password: string;

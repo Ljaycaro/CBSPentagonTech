@@ -2,6 +2,13 @@ export interface LoginDTO {
     identifier: string;
     password: string;
 }
+export interface ForgotPasswordDTO {
+    identifier: string;
+}
+export interface ResetPasswordDTO {
+    token: string;
+    new_password: string;
+}
 export interface RegisterStudentDTO {
     school_id: string;
     first_name: string;

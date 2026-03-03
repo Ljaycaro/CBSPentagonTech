@@ -44,6 +44,24 @@ export async function changePassword(req, reply) {
         return reply.status(400).send({ error: err.message });
     }
 }
+export async function forgotPassword(req, reply) {
+    try {
+        const result = await AuthService.forgotPassword(req.body);
+        return reply.send(result);
+    }
+    catch (err) {
+        return reply.status(400).send({ error: err.message });
+    }
+}
+export async function resetForgottenPassword(req, reply) {
+    try {
+        const result = await AuthService.resetForgottenPassword(req.body);
+        return reply.send(result);
+    }
+    catch (err) {
+        return reply.status(400).send({ error: err.message });
+    }
+}
 /**
  * This code is okay but can be exploited.
  * If someone else knows the token, they can log out the user without their consent.

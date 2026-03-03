@@ -14,6 +14,8 @@ export interface UserModel {
     updated_at?: Date;
     must_change_password?: boolean;
     password_changed_at?: Date;
+    password_reset_token?: string | null;
+    password_reset_expires_at?: Date | null;
 }
 export declare const tb_user: () => knex.Knex.QueryBuilder<UserModel, {
     _base: UserModel;

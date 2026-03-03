@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import * as AuthService from "./auth.service";
-import { LoginDTO, RegisterStudentDTO, RegisterFacultyDTO } from "./auth.type";
+import { LoginDTO, RegisterStudentDTO, RegisterFacultyDTO, ForgotPasswordDTO, ResetPasswordDTO } from "./auth.type";
 
 export async function login(
   req: FastifyRequest<{ Body: LoginDTO }>,
@@ -55,6 +55,30 @@ export async function changePassword(
     });
 
     return reply.send(result); // or { success: true }
+  } catch (err: any) {
+    return reply.status(400).send({ error: err.message });
+  }
+}
+
+export async function forgotPassword(
+  req: FastifyRequest<{ Body: ForgotPasswordDTO }>,
+  reply: FastifyReply
+) {
+  try {
+    const result = await AuthService.forgotPassword(req.body);
+    return reply.send(result);
+  } catch (err: any) {
+    return reply.status(400).send({ error: err.message });
+  }
+}
+
+export async function resetForgottenPassword(
+  req: FastifyRequest<{ Body: ResetPasswordDTO }>,
+  reply: FastifyReply
+) {
+  try {
+    const result = await AuthService.resetForgottenPassword(req.body);
+    return reply.send(result);
   } catch (err: any) {
     return reply.status(400).send({ error: err.message });
   }

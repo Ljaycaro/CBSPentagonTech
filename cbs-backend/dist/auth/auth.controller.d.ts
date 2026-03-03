@@ -1,5 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { LoginDTO, RegisterStudentDTO, RegisterFacultyDTO } from "./auth.type";
+import { LoginDTO, RegisterStudentDTO, RegisterFacultyDTO, ForgotPasswordDTO, ResetPasswordDTO } from "./auth.type";
 export declare function login(req: FastifyRequest<{
     Body: LoginDTO;
 }>, reply: FastifyReply): Promise<never>;
@@ -14,6 +14,12 @@ export declare function changePassword(req: FastifyRequest<{
         old_password: string;
         new_password: string;
     };
+}>, reply: FastifyReply): Promise<never>;
+export declare function forgotPassword(req: FastifyRequest<{
+    Body: ForgotPasswordDTO;
+}>, reply: FastifyReply): Promise<never>;
+export declare function resetForgottenPassword(req: FastifyRequest<{
+    Body: ResetPasswordDTO;
 }>, reply: FastifyReply): Promise<never>;
 /**
  * This code is okay but can be exploited.

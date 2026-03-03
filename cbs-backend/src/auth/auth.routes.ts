@@ -6,6 +6,8 @@ import { RegisterFacultyDTO, RegisterStudentDTO } from "./auth.type";
 
 export default async function authRoutes(fastify: FastifyInstance) {
   fastify.post("/login", AuthController.login);
+  fastify.post("/forgot-password", AuthController.forgotPassword);
+  fastify.post("/reset-password", AuthController.resetForgottenPassword);
 
   // Admin-only provision (system_admin or faculty_admin, via permission)
   fastify.post<{ Body: RegisterStudentDTO }>(

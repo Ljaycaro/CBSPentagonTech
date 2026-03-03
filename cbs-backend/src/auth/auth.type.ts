@@ -3,6 +3,16 @@ export interface LoginDTO {
   password: string;
 
 }
+
+export interface ForgotPasswordDTO {
+  identifier: string; // username OR email
+}
+
+export interface ResetPasswordDTO {
+  token: string;
+  new_password: string;
+}
+
 export interface RegisterStudentDTO {
   school_id: string;
   first_name: string;
