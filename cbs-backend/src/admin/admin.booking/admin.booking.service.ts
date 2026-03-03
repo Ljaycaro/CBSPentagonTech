@@ -35,7 +35,7 @@ export async function listBookings(actor: any, q: any) {
 
   const search = String(q?.search ?? "").trim();
   const status = q?.status ? String(q.status).trim().toLowerCase() : "";
-  const priority = q?.priority ? String(q.priority).trim().toLowerCase() : ""; // normal|urgent
+  const priority = q?.priority ? String(q.priority).trim().toLowerCase() : ""; // low|medium|high (supports legacy urgent|normal)
   const sort = String(q?.sort ?? "latest").toLowerCase(); // az|za|latest|oldest
   const date = q?.date ? String(q.date).trim() : ""; // YYYY-MM-DD
   const month = q?.month ? String(q.month).trim() : ""; // YYYY-MM
@@ -58,7 +58,7 @@ export async function listBookings(actor: any, q: any) {
       "a.time_start",
       "a.time_end",
       "a.status",
-      "a.is_urgent",
+      "a.priority",
       "a.topic",
 
       "s.student_id",
@@ -88,9 +88,15 @@ export async function listBookings(actor: any, q: any) {
   }
 
   if (priority) {
-    if (priority === "urgent") base.andWhere("a.is_urgent", true);
-    else if (priority === "normal") base.andWhere("a.is_urgent", false);
-    else throw new Error("Invalid priority filter (use urgent|normal)");
+    if (["low", "medium", "high"].includes(priority)) {
+      base.andWhere("a.priority", priority);
+    } else if (priority === "urgent") {
+      base.andWhere("a.priority", "high");
+    } else if (priority === "normal") {
+      base.andWhere("a.priority", "medium");
+    } else {
+      throw new Error("Invalid priority filter (use low|medium|high)");
+    }
   }
 
   if (date) {
@@ -146,7 +152,9 @@ export async function listBookings(actor: any, q: any) {
     time_start: r.time_start,
     time_end: r.time_end,
     date_time_label: `${r.date} ${r.time_start} - ${r.time_end}`,
-    priority_level: r.is_urgent ? "Prioritize" : "Normal",
+    priority: r.priority,
+    priority_level:
+      r.priority === "high" ? "Prioritize" : r.priority === "low" ? "Low" : "Normal",
     status: r.status,
     topic: r.topic,
     department: {

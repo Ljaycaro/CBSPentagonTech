@@ -72,7 +72,7 @@ export async function listFeedbacks(actor: any, q: any) {
       "a.date as appointment_date",
       "a.time_start",
       "a.time_end",
-      "a.is_urgent",
+      "a.priority",
 
       "s.student_id",
       "su.user_id as student_user_id",

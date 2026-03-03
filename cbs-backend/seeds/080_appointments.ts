@@ -111,7 +111,7 @@ export async function seed(knex: Knex): Promise<void> {
               status: "pending",
               topic: pickOne(["Consultation", "Grades", "Guidance", "Project Advice", "Personal Concern"]),
               notes: null,
-              is_urgent: Math.random() < 0.12,
+              priority: Math.random() < 0.12 ? "high" : "medium",
               created_at: new Date(),
               updated_at: new Date(),
             });
@@ -127,11 +127,21 @@ export async function seed(knex: Knex): Promise<void> {
 
   // In case your table doesn't have these optional columns, remove them safely
   const hasUrgent = await knex.schema.hasColumn("tb_appointment", "is_urgent");
+  const hasPriority = await knex.schema.hasColumn("tb_appointment", "priority");
   const hasTopic = await knex.schema.hasColumn("tb_appointment", "topic");
   const hasNotes = await knex.schema.hasColumn("tb_appointment", "notes");
 
   for (const r of rows) {
-    if (!hasUrgent) delete r.is_urgent;
+    if (hasPriority) {
+      delete r.is_urgent;
+    } else if (!hasUrgent) {
+      delete r.is_urgent;
+    } else {
+      r.is_urgent = r.priority === "high";
+      delete r.priority;
+    }
+
+    if (!hasPriority) delete r.priority;
     if (!hasTopic) delete r.topic;
     if (!hasNotes) delete r.notes;
   }

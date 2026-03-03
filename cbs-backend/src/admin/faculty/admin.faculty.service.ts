@@ -115,7 +115,7 @@ export async function getFacultyOverview(actor_user_id: string, faculty_id: stri
       "a.time_start",
       "a.time_end",
       "a.status",
-      "a.is_urgent",
+      "a.priority",
       "a.topic",
       "su.first_name as student_first_name",
       "su.last_name as student_last_name",

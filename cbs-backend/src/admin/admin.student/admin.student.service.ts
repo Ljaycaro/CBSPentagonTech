@@ -145,7 +145,7 @@ export async function studentOverview(actor: any, student_id: string, month?: st
       "a.time_start",
       "a.time_end",
       "a.status",
-      "a.is_urgent",
+      "a.priority",
       "a.topic",
       "fu.first_name as faculty_first_name",
       "fu.last_name as faculty_last_name"
