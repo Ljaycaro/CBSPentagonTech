@@ -35,6 +35,8 @@ export interface UserModel {
 
   must_change_password?: boolean; // optional, can be null in DB, treat as false if null
   password_changed_at?: Date;
+  password_reset_token?: string | null;
+  password_reset_expires_at?: Date | null;
 }
 
 export const tb_user = () => db<UserModel>('tb_user');

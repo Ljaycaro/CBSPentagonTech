@@ -46,3 +46,27 @@ export function requirePermission(permissionName: string) {
     }
   };
 }
+
+export async function getActorContext(actor_user_id: string) {
+  // find roles
+  const roles = await db("tb_user_group as ug")
+    .join("tb_group as g", "ug.group_id", "g.group_id")
+    .where("ug.user_id", actor_user_id)
+    .select("g.name");
+
+  const roleSet = new Set(roles.map((r: any) => r.name));
+  const isSystemAdmin = roleSet.has("system_admin");
+  const isFacultyAdmin = roleSet.has("faculty_admin");
+
+  if (!isSystemAdmin && !isFacultyAdmin) throw new Error("Forbidden");
+
+  // if faculty_admin -> find their department
+  let actorDept: string | null = null;
+  if (!isSystemAdmin) {
+    const fac = await db("tb_faculty").where({ user_id: actor_user_id }).first();
+    actorDept = fac?.department_id ?? null;
+    if (!actorDept) throw new Error("Faculty admin department not found");
+  }
+
+  return { isSystemAdmin, actorDept };
+}

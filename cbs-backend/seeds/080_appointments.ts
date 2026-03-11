@@ -28,6 +28,17 @@ function pickOne<T>(arr: T[]) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+const STUDENT_REASONS = [
+  "I need help understanding our latest lesson.",
+  "I want to clarify my quiz and exam results.",
+  "I am asking for guidance on my project direction.",
+  "I need consultation about my academic performance.",
+  "I would like to discuss missing activities and deadlines.",
+  "I need advice on how to improve in class.",
+  "I want to ask feedback about my submitted work.",
+  "I need support with course requirements and planning.",
+];
+
 async function chunkInsert(knex: Knex, table: string, rows: any[], chunkSize = 500) {
   for (let i = 0; i < rows.length; i += chunkSize) {
     await knex(table).insert(rows.slice(i, i + chunkSize));
@@ -110,8 +121,9 @@ export async function seed(knex: Knex): Promise<void> {
               time_end,
               status: "pending",
               topic: pickOne(["Consultation", "Grades", "Guidance", "Project Advice", "Personal Concern"]),
+              reason: pickOne(STUDENT_REASONS),
               notes: null,
-              is_urgent: Math.random() < 0.12,
+              priority: Math.random() < 0.12 ? "high" : "medium",
               created_at: new Date(),
               updated_at: new Date(),
             });
@@ -127,12 +139,24 @@ export async function seed(knex: Knex): Promise<void> {
 
   // In case your table doesn't have these optional columns, remove them safely
   const hasUrgent = await knex.schema.hasColumn("tb_appointment", "is_urgent");
+  const hasPriority = await knex.schema.hasColumn("tb_appointment", "priority");
   const hasTopic = await knex.schema.hasColumn("tb_appointment", "topic");
+  const hasReason = await knex.schema.hasColumn("tb_appointment", "reason");
   const hasNotes = await knex.schema.hasColumn("tb_appointment", "notes");
 
   for (const r of rows) {
-    if (!hasUrgent) delete r.is_urgent;
+    if (hasPriority) {
+      delete r.is_urgent;
+    } else if (!hasUrgent) {
+      delete r.is_urgent;
+    } else {
+      r.is_urgent = r.priority === "high";
+      delete r.priority;
+    }
+
+    if (!hasPriority) delete r.priority;
     if (!hasTopic) delete r.topic;
+    if (!hasReason) delete r.reason;
     if (!hasNotes) delete r.notes;
   }
 

@@ -149,7 +149,7 @@ export async function getDashboard(actor_user_id: string, month?: string) {
       "a.time_start",
       "a.time_end",
       "a.status",
-      "a.is_urgent",
+      "a.priority",
       "su.first_name as student_first_name",
       "su.last_name as student_last_name",
       "fu.first_name as faculty_first_name",

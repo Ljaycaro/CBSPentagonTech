@@ -3,6 +3,16 @@ export interface LoginDTO {
   password: string;
 
 }
+
+export interface ForgotPasswordDTO {
+  identifier: string; // username OR email
+}
+
+export interface ResetPasswordDTO {
+  token: string;
+  new_password: string;
+}
+
 export interface RegisterStudentDTO {
   school_id: string;
   first_name: string;
@@ -10,6 +20,7 @@ export interface RegisterStudentDTO {
   email: string;
   course_id: string;
   year_level: number;
+  profile_photo_url?: string;
 }
 
 export interface RegisterFacultyDTO {
@@ -18,6 +29,6 @@ export interface RegisterFacultyDTO {
   last_name: string;
   email: string;
   department_id: string;
-  // Optional: allow provisioning faculty_admin via a separate route if you want later
-  // is_admin?: boolean;
+  profile_photo_url?: string;
+  
 }
