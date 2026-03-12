@@ -3,7 +3,7 @@ export const useAjax = () => {
         const params = new URLSearchParams(data).toString();
 
         const response = await fetch(
-            `${import.meta.env.VITE_BACKEND_URL}/${uri}${params ?? `?${params}`}`,
+            `${import.meta.env.VITE_BACKEND_URL}/${uri}${!!params ? `?${params}` : ''}`,
             {
                 method: 'GET',
                 headers: {

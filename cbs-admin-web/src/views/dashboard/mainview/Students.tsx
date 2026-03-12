@@ -4,7 +4,8 @@ import { GridContainer } from "../../../components/grid/GridContainer";
 import { SearchBar } from "../../../components/SearchBar";
 import { ProfileCard } from "../../../components/cards/ProfileCard";
 import { BookingTable } from "../../../components/table/Table";
-import { useFetchStudents, type StudentInterface } from "../../../hooks/api/useFetchStudents";
+import { useFetchStudents } from "../../../hooks/api/useFetchStudents";
+import type { StudentDTO, StudentListDTO } from "../../../dao/dto";
 
 export const Student = () => {
 
@@ -12,7 +13,7 @@ export const Student = () => {
     const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>('list');
     const [filterBy, setFilterBy] = useState<'name' | 'date_added'>('name');
     const [order, setOrder] = useState<'asc' | 'desc'>('asc');
-    const [filteredData, setFilteredData] = useState<StudentInterface[]>([]);
+    const [filteredData, setFilteredData] = useState<StudentDTO[]>([]);
     const {fetch, headers} = useFetchStudents();
 
     const toggleDisplayItem = () => {
@@ -24,8 +25,8 @@ export const Student = () => {
         const fetchData = async () => {
             try {
                 const searchExp = new RegExp(searchRegEx);
-                const data = await fetch();
-                const fd = data.filter((e) => e.name.match(searchExp));
+                const studentList = await fetch(2);
+                const fd = studentList.data.filter((e) => `${e.last_name}, ${e.first_name} ${e.course_name} ${e.course_abbrev}`.match(searchExp));
                 setFilteredData(fd);
             } catch (err) {
                 setFilteredData([]);
@@ -73,7 +74,7 @@ export const Student = () => {
 
                     filteredData.map( (entry, idx) => {
                         return (
-                            <ProfileCard key={idx} name={entry.name} description={`${entry.program} - ${entry.yearLevel} Year ${entry.collegeDepartment}`} />
+                            <ProfileCard key={idx} name={`${entry.first_name} ${entry.last_name}`} description={`${entry.course_abbrev} - ${entry.year_level} Year ${entry.department_abbrev}`} />
                         )
                     }) : (
                         <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['1', '6']} rowStartEnd={['3', '6']}>

@@ -7,6 +7,7 @@ export interface StudentDTO{
     email : string
     first_name : string
     last_name : string
+    name : string
     profile_photo_url : string
     school_id : string
     student_id : string
