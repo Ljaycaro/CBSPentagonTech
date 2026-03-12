@@ -17,4 +17,10 @@ export default async function adminStudentRoutes(fastify: FastifyInstance) {
     { preHandler: [requireAuth, requirePermission("admin:students:detail")] },
     C.studentOverview
   );
+
+  // fastify.get(
+  //   "/student-count",
+  //   { preHandler: [requireAuth, requirePermission("admin:students:view")] },
+  //   C.countStudents
+  // )
 }

@@ -91,6 +91,37 @@ export async function listStudents(actor: any, q: any) {
   };
 }
 
+// export async function countStudents(){
+//   const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
+
+//   const base = db("tb_student as s")
+//     .join("tb_user as u", "s.user_id", "u.user_id")
+//     .join("tb_course as c", "s.course_id", "c.course_id")
+//     .join("tb_department as d", "c.department_id", "d.department_id")
+//     .select(
+//       "s.student_id",
+//       "u.user_id",
+//       "u.school_id",
+//       "u.first_name",
+//       "u.last_name",
+//       "u.email",
+//       "u.profile_photo_url",
+//       "c.name as course_name",
+//       "c.abbreviation as course_abbrev",
+//       "s.year_level",
+//       "d.name as department_name",
+//       "d.abbreviation as department_abbrev",
+//       "u.created_at"
+//     );
+
+//   // Scope: faculty_admin only sees students in their department
+//   if (isFacultyAdmin && !isSystemAdmin) {
+//     base.where("d.department_id", actorDept as string);
+//   }
+
+//   base.count();
+// }
+
 export async function studentOverview(actor: any, student_id: string, month?: string) {
   const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
 
