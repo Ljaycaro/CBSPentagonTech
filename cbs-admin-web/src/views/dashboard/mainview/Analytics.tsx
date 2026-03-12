@@ -7,11 +7,13 @@ import { useFetchBookings, type BookingInterface } from "../../../hooks/api/useF
 import { useEffect, useState } from "react";
 import { useAjax } from "../../../hooks/useAjax";
 import type { StudentListDTO } from "../../../dto/studentDto";
+import type { FacultyListDTO } from "../../../dto/facultyDto";
 
 
 export const Analytics = () => {
 
     const [students, setStudents] = useState<StudentListDTO | undefined>(undefined);
+    const [facultyMembers, setFacultyMembers] = useState<FacultyListDTO | undefined>(undefined);
     const margin = { right: 24 };
     const uData = [4000, 3000, 2000, 2780, 1890, 2390, 3490];
     const pData = [2400, 1398, 9800, 3908, 4800, 3800, 4300];
@@ -36,6 +38,9 @@ export const Analytics = () => {
 
                 const students = await useAjax().get("admin/students");
                 setStudents(students);
+
+                const facultyMembers = await useAjax().get("admin/faculty");
+                setFacultyMembers(facultyMembers);
             }catch(err){
                 setBookingData([]);
             }
@@ -52,7 +57,7 @@ export const Analytics = () => {
                 </SummaryCard>
                 
                 <SummaryAnalyticCard title={"Total Students"} figure={students?.total ?? 0} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
-                <SummaryAnalyticCard title={"Total Students"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
+                <SummaryAnalyticCard title={"Total Faculty Members"} figure={facultyMembers?.total ?? 0} comment={""} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
                 <SummaryAnalyticCard title={"Total Students"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
                 <SummaryAnalyticCard title={"Total Students"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
      

@@ -27,7 +27,7 @@ async function getActorContext(actor_user_id: string) {
 // A) List faculty for the admin faculty page
 export async function listFaculty(
   actor_user_id: string,
-  opts: { search: string; page: number; limit: number }
+  opts: { search: string; page: number; limit: number; total : number }
 ) {
   const { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
 
@@ -42,8 +42,8 @@ export async function listFaculty(
       "u.last_name",
       "u.profile_photo_url",
       "u.email",
-      "d.name",
-      "d.abbreviation"
+      "d.name as department_name",
+      "d.abbreviation as department_abbrev"
     );
 
   // scope by department for faculty_admin
@@ -63,7 +63,9 @@ export async function listFaculty(
   const offset = (opts.page - 1) * opts.limit;
   const rows = await q.limit(opts.limit).offset(offset);
 
-  return { page: opts.page, limit: opts.limit, data: rows };
+  const countQ = await q.clone().clearSelect().clearOrder().count<{ total: any }>({ total: "*" }).first();
+
+  return { page: opts.page, limit: opts.limit, data: rows, total : countQ?.total ?? 0};
 }
 
 // Overview endpoint: profile + attributes + bookings
