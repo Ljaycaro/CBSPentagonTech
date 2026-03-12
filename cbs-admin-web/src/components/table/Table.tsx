@@ -114,7 +114,7 @@ export const BookingTable = (props: BookingTableProps) => {
         {header.map((h: { key: string }, i: React.Key | null | undefined) => {
           const val = e[h.key];
           const isStatus = h.key === "status";
-          const isPriority = h.key === "priorityLevel";
+          const isPriority = h.key === "priority";
           let content: React.ReactNode;
 
           if (isStatus) {

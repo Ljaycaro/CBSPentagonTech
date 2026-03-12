@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { SummaryCard } from "../../../components/cards/SummaryCard";
 import { GridContainer } from "../../../components/grid/GridContainer";
-import { useFetchBookings, type BookingInterface } from "../../../hooks/api/useFetchBookings";
+import { useFetchBookings } from "../../../hooks/api/useFetchBookings";
 import { useTabs } from "../../../hooks/useTabs";
 import { MinifiedBookings } from "../../components/MinifiedBookings";
 import { MinifiedFeedbacks } from "../../components/MinifiedFeedbacks";
-import { CalendarTable, CBSTable } from "../../../components/table/Table";
+import { CalendarTable } from "../../../components/table/Table";
 
 export const Calendar = () => {
 
