@@ -5,7 +5,8 @@ import { Button } from "../../../components/buttons/Button";
 import { SearchBar } from "../../../components/SearchBar";
 import { ProfileCard } from "../../../components/cards/ProfileCard";
 import { BookingTable } from "../../../components/table/Table";
-import { useFetchFaculty, type FacultyInterface } from "../../../hooks/api/useFetchFaculty";
+import { useFetchFaculty } from "../../../hooks/api/useFetchFaculty";
+import type { FacultyDTO } from "../../../dto/facultyDto";
 
 export const Faculty = () => {
 
@@ -13,7 +14,7 @@ export const Faculty = () => {
     const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>('list');
     const [filterBy, setFilterBy] = useState<'name' | 'date_added'>('name');
     const [order, setOrder] = useState<'asc' | 'desc'>('asc');
-    const [filteredData, setFilteredData] = useState<FacultyInterface[]>([]);
+    const [filteredData, setFilteredData] = useState<FacultyDTO[]>([]);
 
     const {fetch , headers} = useFetchFaculty();
 
@@ -24,9 +25,9 @@ export const Faculty = () => {
 
     useEffect( () => {
         const fetchData = async () => {
-            const data = await fetch();
+            const facultyMembers = await fetch();
             const searchExp = new RegExp(searchRegEx);
-            const filteredData = data.filter( (e) => e.name.match(searchExp));
+            const filteredData = facultyMembers.data.filter( (e) => e.name.match(searchExp));
 
             setFilteredData(filteredData)
         }
@@ -71,7 +72,7 @@ export const Faculty = () => {
                 {
                     (displayItemAs == 'grid') ?
                     filteredData?.map((entry, idx) => (
-                        <ProfileCard key={idx} name={entry.name} description={`${entry.department} - ${entry.collegeDepartment}`} />
+                        <ProfileCard key={idx} name={entry.name} description={`${entry.department_abbrev} - ${entry.department_name}`} />
                     )) : (
                         <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['1', '6']} rowStartEnd={['3', '6']}>
                             <BookingTable header={headers} data={filteredData}/>

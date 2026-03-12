@@ -5,7 +5,7 @@ import { SearchBar } from "../../../components/SearchBar";
 import { ProfileCard } from "../../../components/cards/ProfileCard";
 import { BookingTable } from "../../../components/table/Table";
 import { useFetchStudents } from "../../../hooks/api/useFetchStudents";
-import type { StudentDTO, StudentListDTO } from "../../../dao/dto";
+import type { StudentDTO, StudentListDTO } from "../../../dto/studentDto";
 
 export const Student = () => {
 
