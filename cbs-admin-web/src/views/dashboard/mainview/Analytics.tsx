@@ -5,11 +5,13 @@ import { LineChart } from '@mui/x-charts/LineChart';
 import { BookingTable, CBSTable } from "../../../components/table/Table";
 import { useFetchBookings, type BookingInterface } from "../../../hooks/api/useFetchBookings";
 import { useEffect, useState } from "react";
+import { useAjax } from "../../../hooks/useAjax";
+import type { StudentListDTO } from "../../../dao/dto";
 
 
 export const Analytics = () => {
 
-
+    const [students, setStudents] = useState<StudentListDTO | undefined>(undefined);
     const margin = { right: 24 };
     const uData = [4000, 3000, 2000, 2780, 1890, 2390, 3490];
     const pData = [2400, 1398, 9800, 3908, 4800, 3800, 4300];
@@ -31,6 +33,9 @@ export const Analytics = () => {
             try{
                 const data = await fetch();
                 setBookingData(data);
+
+                const students = await useAjax().get("admin/students");
+                setStudents(students);
             }catch(err){
                 setBookingData([]);
             }
@@ -46,7 +51,7 @@ export const Analytics = () => {
                     <h3 className="m-0 text-primary">Analytics</h3>
                 </SummaryCard>
                 
-                <SummaryAnalyticCard title={"Total Students"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
+                <SummaryAnalyticCard title={"Total Students"} figure={students?.total ?? 0} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
                 <SummaryAnalyticCard title={"Total Students"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
                 <SummaryAnalyticCard title={"Total Students"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
                 <SummaryAnalyticCard title={"Total Students"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
