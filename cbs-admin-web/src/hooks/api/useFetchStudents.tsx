@@ -5,7 +5,7 @@
 //     collegeDepartment : string
 // }
 
-import type { StudentListDTO } from "../../dao/studentDto";
+import type { StudentListDTO } from "../../dto/studentDto";
 import { useAjax } from "../useAjax";
 
 export const useFetchStudents = () => {

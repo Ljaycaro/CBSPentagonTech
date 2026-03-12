@@ -6,7 +6,7 @@ import { BookingTable, CBSTable } from "../../../components/table/Table";
 import { useFetchBookings, type BookingInterface } from "../../../hooks/api/useFetchBookings";
 import { useEffect, useState } from "react";
 import { useAjax } from "../../../hooks/useAjax";
-import type { StudentListDTO } from "../../../dao/studentDto";
+import type { StudentListDTO } from "../../../dto/studentDto";
 
 
 export const Analytics = () => {
