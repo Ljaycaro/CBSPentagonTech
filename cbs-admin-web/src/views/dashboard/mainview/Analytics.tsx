@@ -1,19 +1,20 @@
 import { SummaryCard, SummaryCardIcon } from "../../../components/cards/SummaryCard";
 import { GridContainer } from "../../../components/grid/GridContainer";
-import Box from '@mui/material/Box';
 import { LineChart } from '@mui/x-charts/LineChart';
-import { BookingTable, CBSTable } from "../../../components/table/Table";
-import { useFetchBookings, type BookingInterface } from "../../../hooks/api/useFetchBookings";
+import { BookingTable } from "../../../components/table/Table";
+import { useFetchBookings } from "../../../hooks/api/useFetchBookings";
 import { useEffect, useState } from "react";
 import { useAjax } from "../../../hooks/useAjax";
 import type { StudentListDTO } from "../../../dto/studentDto";
 import type { FacultyListDTO } from "../../../dto/facultyDto";
+import type { BookingTransactionDTO, BookingTransactionListDTO } from "../../../dto/bookingTransactionDto";
 
 
 export const Analytics = () => {
 
     const [students, setStudents] = useState<StudentListDTO | undefined>(undefined);
     const [facultyMembers, setFacultyMembers] = useState<FacultyListDTO | undefined>(undefined);
+    const [bookingTransactions, setBookingTransactions] = useState<BookingTransactionListDTO | undefined>(undefined);
     const margin = { right: 24 };
     const uData = [4000, 3000, 2000, 2780, 1890, 2390, 3490];
     const pData = [2400, 1398, 9800, 3908, 4800, 3800, 4300];
@@ -27,22 +28,22 @@ export const Analytics = () => {
     'July',
     ];
 
-    const {fetch, headers : bookingHeaders} = useFetchBookings();
-    const [bookingData, setBookingData] = useState<BookingInterface[]>([])
-
-    useEffect( () => {
+    const {fetch : fetchBooking, headers : bookingHeaders} = useFetchBookings();
+    
+    useEffect( ()=>{
         const fetchData = async () => {
             try{
-                const data = await fetch();
-                setBookingData(data);
-
                 const students = await useAjax().get("admin/students");
                 setStudents(students);
 
                 const facultyMembers = await useAjax().get("admin/faculty");
                 setFacultyMembers(facultyMembers);
+
+                const bookingTransactions = await fetchBooking();
+                setBookingTransactions(bookingTransactions);
+
             }catch(err){
-                setBookingData([]);
+                
             }
         }
 
@@ -58,7 +59,7 @@ export const Analytics = () => {
                 
                 <SummaryAnalyticCard title={"Total Students"} figure={students?.total ?? 0} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
                 <SummaryAnalyticCard title={"Total Faculty Members"} figure={facultyMembers?.total ?? 0} comment={""} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
-                <SummaryAnalyticCard title={"Total Students"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
+                <SummaryAnalyticCard title={"Total Bookings ( This Month )"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
                 <SummaryAnalyticCard title={"Total Students"} figure={4523} comment={"5%, Up from last month"} icon={<SummaryCardIcon.Person fontSize="2rem"/>}/>
      
                 <SummaryCard height="512px" rowStartEnd={['3', '5']} colStartEnd={['1', '5']} className="d-flex flex-column shadow p-3">
@@ -76,7 +77,7 @@ export const Analytics = () => {
                 </SummaryCard>
                 <SummaryCard height="512px" rowStartEnd={['5', '7']} colStartEnd={['1', '5']} className="d-flex flex-column shadow p-3">
                     <h3 className="m-0 text-primary">Recent Booking Transactions</h3>
-                    <BookingTable className="mt-4" header={bookingHeaders} data={bookingData}/>
+                    <BookingTable className="mt-4" header={bookingHeaders} data={bookingTransactions?.data ?? []}/>
                 </SummaryCard>
 
 

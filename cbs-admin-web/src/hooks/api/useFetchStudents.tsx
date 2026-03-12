@@ -1,9 +1,3 @@
-// export interface StudentInterface {
-//     name : string,
-//     program : string,
-//     yearLevel : string,
-//     collegeDepartment : string
-// }
 
 import type { StudentListDTO } from "../../dto/studentDto";
 import { useAjax } from "../useAjax";

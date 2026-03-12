@@ -3,7 +3,8 @@ import { SummaryCard } from "../../../components/cards/SummaryCard";
 import { GridContainer } from "../../../components/grid/GridContainer";
 import { ProfileCard } from "../../../components/cards/ProfileCard";
 import { BookingTable } from "../../../components/table/Table";
-import { useFetchBookings, type BookingInterface } from "../../../hooks/api/useFetchBookings";
+import { useFetchBookings } from "../../../hooks/api/useFetchBookings";
+import type { BookingTransactionDTO } from "../../../dto/bookingTransactionDto";
 
 export const Bookings = () => {
 
@@ -11,7 +12,7 @@ export const Bookings = () => {
     const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>('list');
     const [filterBy, setFilterBy] = useState<'name' | 'date_added'>('name');
     const [order, setOrder] = useState<'asc' | 'desc'>('asc');
-    const [filteredData, setFilteredData] = useState<BookingInterface[]>([]);
+    const [filteredData, setFilteredData] = useState<BookingTransactionDTO[]>([]);
     const {fetch, headers} = useFetchBookings();
 
     const toggleDisplayItem = () => {
@@ -22,8 +23,8 @@ export const Bookings = () => {
     useEffect(() => {
         const fetchData = async () => {
             try{
-                const data = await fetch();
-                setFilteredData(data);
+                const bookingTransactionList = await fetch();
+                setFilteredData(bookingTransactionList.data);
             }catch(err){
                 setFilteredData([]);
             }
@@ -63,19 +64,11 @@ export const Bookings = () => {
                 </SummaryCard>
 
 
-                {
-                    (displayItemAs == 'grid') ? 
-
-                    filteredData.map( (entry, idx) => {
-                        return (
-                            <ProfileCard key={idx} name={entry.studentName} description={`${entry.facultyName} - ${entry.priorityLevel} Priority ${entry.status}`} />
-                        )
-                    }) : (
-                        <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['1', '6']} rowStartEnd={['3', '6']}>
-                            <BookingTable className="mt-4" header={headers} data={filteredData}/>
-                        </SummaryCard>
-                    )
-                }
+                
+                <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['1', '6']} rowStartEnd={['3', '6']}>
+                    <BookingTable className="mt-4" header={headers} data={filteredData}/>
+                </SummaryCard>
+            
             </GridContainer>
         </>
     );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { useFetchBookings, type BookingInterface } from "../../hooks/api/useFetchBookings";
+import { useFetchBookings } from "../../hooks/api/useFetchBookings";
 import { Badge } from "./Badge";
+import type { BookingTransactionDTO } from "../../dto/bookingTransactionDto";
 
 export const MinifiedBookings = () => {
 
@@ -8,14 +9,14 @@ export const MinifiedBookings = () => {
     const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>('list');
     const [filterBy, setFilterBy] = useState<'name' | 'date_added'>('name');
     const [order, setOrder] = useState<'asc' | 'desc'>('asc');
-    const [filteredData, setFilteredData] = useState<BookingInterface[]>([]);
+    const [filteredData, setFilteredData] = useState<BookingTransactionDTO[]>([]);
     const {fetch, headers} = useFetchBookings();
     
     useEffect(() => {
         const fetchData = async () => {
             try{
-                const data = await fetch();
-                setFilteredData(data);
+                const bookingTransactions = await fetch();
+                setFilteredData(bookingTransactions.data);
             }catch(err){
                 setFilteredData([]);
             }
@@ -34,8 +35,8 @@ export const MinifiedBookings = () => {
                             <div className="d-flex flex-row my-2 w-100">
                                 <div className="w-25 d-flex justify-content-center align-items-center"><img className="rounded-circle me-2" src="https://i.pravatar.cc/300" alt="User Avatar" style={{ width: '60%', borderRadius: '50%'}} /></div>
                                 <div className="d-flex flex-column w-75">
-                                    <h6 className="m-0"><b>{booking.studentName}</b></h6>
-                                    <p className="m-0 text-secondary"><b>To:</b> <u>{booking.facultyName} ( CS-EPC 322 )</u></p>
+                                    <h6 className="m-0"><b>{booking.student_name}</b></h6>
+                                    <p className="m-0 text-secondary"><b>To:</b> <u>{booking.faculty_name} ( CS-EPC 322 )</u></p>
                                     <div className="w-100 mt-2">
                                         <Badge level="medium" text="In Progress"/>
                                         <Badge level="high" text="High"/>
