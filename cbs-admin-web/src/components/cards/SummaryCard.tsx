@@ -43,30 +43,26 @@ export interface SummaryCardIconProp{
 }
 
 export const SummaryCardIcon = {
-    generateRandomBg : (prop : SummaryCardIconProp) : CSSProperties[] => {
+    generateRandomBg: (prop: SummaryCardIconProp): CSSProperties[] => {
         const hue = Math.random() * 360;
-        const bg = `hsla(${hue}, 75%, 75%, 1.00)`
-        //const fg = `hsla(${hue}, 75%, 25%, 1.00)`
-        const fg = `linear-gradient(180deg, hsla(${hue}, 75%, 65%, 1.00) 0%, hsla(${hue}, 75%, 45%, 1.00) 100%)`
+
+        const bg = `hsla(${hue}, 75%, 75%, 1.00)`;
+        const fg = `linear-gradient(180deg, hsla(${hue}, 75%, 65%, 1.00) 0%, hsla(${hue}, 75%, 45%, 1.00) 100%)`;
+
         return [
             {
                 borderRadius: '16px',
-                backgroundColor : bg,
+                backgroundColor: bg,
                 width: '48px',
                 height: '48px'
             } as CSSProperties,
             {
-                fontSize: prop.fontSize ?? '1rem', 
-                background: fg,
+                fontSize: prop.fontSize ?? '1rem',
+                backgroundImage: fg, // ✅ use backgroundImage instead of background
                 WebkitBackgroundClip: 'text',
                 backgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                
-            }as CSSProperties
-
-            // For the icon, it needs to have text-fill-color: transparent
-            // But now, it is supplemented by WebkitTextFillColor for certain browsers.
-            // That means it only works on browsers with WebkitSupport
+                WebkitTextFillColor: 'transparent'
+            } as CSSProperties
         ];
     },
     Person : (prop : SummaryCardIconProp) => {
