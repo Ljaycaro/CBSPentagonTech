@@ -6,6 +6,7 @@ import { useTabs } from "../../../hooks/useTabs";
 import { MinifiedBookings } from "../../components/MinifiedBookings";
 import { MinifiedFeedbacks } from "../../components/MinifiedFeedbacks";
 import { CalendarTable } from "../../../components/table/Table";
+import { CalendarProvider } from "../../../context/CalendarContext";
 
 export const Calendar = () => {
 
@@ -20,20 +21,19 @@ export const Calendar = () => {
 
     return (
         <>
-            <GridContainer nCol={8}>
-                <h3 className="m-0 text-primary">Calendar</h3>
-                <SummaryCard hasBorder={true} expandOnHover={false}  hasCard={true} colStartEnd={['1', '3']} rowStartEnd={['2', '5']} className="d-flex flex-column align-items-center justify-content-between" maxHeight="75vh">
-                    {tabs(true)}
-                    {
-                        (currentTab == 'feedback') ? <MinifiedFeedbacks/> : <MinifiedBookings/>
-                    }
-                </SummaryCard>
+            <CalendarProvider> {/* Wrap here */}
+                <GridContainer nCol={8}>
+                    <h3 className="m-0 text-primary">Calendar</h3>
+                    <SummaryCard colStartEnd={['1', '3']} rowStartEnd={['2', '5']} maxHeight="75vh" hasCard={true}>
+                        {tabs(true)}
+                        {currentTab === 'feedback' ? <MinifiedFeedbacks /> : <MinifiedBookings />}
+                    </SummaryCard>
 
-                <SummaryCard hasBorder={true} expandOnHover={false} hasCard={true} className="d-flex flex-column p-4" colStartEnd={['3', '9']} rowStartEnd={['2', '5']}>
-                        <CalendarTable></CalendarTable>
-                </SummaryCard>
-
-            </GridContainer>
+                    <SummaryCard className="d-flex flex-column p-4" colStartEnd={['3', '9']} rowStartEnd={['2', '5']} expandOnHover={false} hasCard={true}>
+                        <CalendarTable />
+                    </SummaryCard>
+                </GridContainer>
+            </CalendarProvider>
         </>
     );
 }
