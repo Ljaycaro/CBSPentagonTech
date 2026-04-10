@@ -4,11 +4,15 @@ import { RoundedTabs } from "../../../components/tabs/RoundedTabs";
 import { FeedbackCard } from "../../../components/cards/FeedbackCard";
 import profilePic from './../../../assets/person.png'
 import { useFetchFeedbacks } from "../../../hooks/api/useFetchFeedbacks";
-import { useMemo, useEffect, useState } from 'react';
+import { useMemo, useEffect, useState, useRef } from 'react';
 
 export const Feedbacks = () => {
-    const { fetch, feedbacks } = useFetchFeedbacks();
+    // Added loading, lastPage, and hasMore from your hook
+    const { fetch, feedbacks, loading, lastPage, hasMore } = useFetchFeedbacks();
     const [currentTab, setCurrentTab] = useState<string>('today');
+    
+    // Reference for the infinite scroll trigger
+    const loaderRef = useRef<HTMLDivElement>(null);
 
     const tabs = [
         { key: 'today', label: 'Today' },
@@ -18,10 +22,29 @@ export const Feedbacks = () => {
 
     // 1. Initial Fetch
     useEffect(() => {
-        fetch(1); // Start with page 1
+        fetch(1); 
     }, []);
 
-    // 2. Filter data based on the selected tab
+    // 2. Infinite Scroll Observer
+    useEffect(() => {
+        const observer = new IntersectionObserver((entries) => {
+            const target = entries[0];
+            // Trigger fetch if the bottom is visible, we aren't loading, and there is more data
+            if (target.isIntersecting && hasMore && !loading) {
+                fetch(lastPage + 1);
+            }
+        }, { threshold: 0.1 });
+
+        if (loaderRef.current) {
+            observer.observe(loaderRef.current);
+        }
+
+        return () => {
+            if (loaderRef.current) observer.unobserve(loaderRef.current);
+        };
+    }, [lastPage, hasMore, loading, fetch]);
+
+    // 3. Filter data based on the selected tab
     const filteredFeedbacks = useMemo(() => {
         const now = new Date();
         return feedbacks.filter((item) => {
@@ -65,12 +88,12 @@ export const Feedbacks = () => {
                 />
             </SummaryCard>
 
-            {/* 3. Render real data */}
+            {/* Render real data */}
             {filteredFeedbacks.length > 0 ? (
                 filteredFeedbacks.map((item) => (
                     <FeedbackCard
                         key={item.feedback_id}
-                        profilePicUrl={item.student_photo || profilePic} // Fallback to your default
+                        profilePicUrl={item.student_photo || profilePic}
                         studentData={{
                             name: `${item.student_first_name} ${item.student_last_name}`,
                             course: item.course_abbrev,
@@ -82,10 +105,28 @@ export const Feedbacks = () => {
                     />
                 ))
             ) : (
-                <div className="col-span-3 text-center py-5 text-muted">
-                    No feedbacks found for {tabs.find(t => t.key === currentTab)?.label}.
-                </div>
+                !loading && (
+                    <div className="text-center py-5 text-muted" style={{ gridColumn: 'span 3' }}>
+                        No feedbacks found for {tabs.find(t => t.key === currentTab)?.label}.
+                    </div>
+                )
             )}
+
+            {/* Infinite Scroll Sentinel */}
+            <div 
+                ref={loaderRef} 
+                className="text-center py-4" 
+                style={{ gridColumn: 'span 3', minHeight: '50px' }}
+            >
+                {loading && (
+                    <div className="spinner-border spinner-border-sm text-primary" role="status">
+                        <span className="visually-hidden">Loading...</span>
+                    </div>
+                )}
+                {!hasMore && feedbacks.length > 0 && (
+                    <small className="text-muted">End of feedback list</small>
+                )}
+            </div>
         </GridContainer>
     );
 };
