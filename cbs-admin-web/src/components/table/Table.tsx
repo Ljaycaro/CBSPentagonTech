@@ -5,6 +5,7 @@ interface TableHeader {
 
 import React, { useEffect, useRef, useState } from "react";
 import { useTabs } from "../../hooks/useTabs";
+import { useCalendarContext } from "../../context/CalendarContext";
 
 interface TableRow {
   [key: string]: any;
@@ -204,8 +205,9 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
   initialDate = new Date(),
   onSelectDay,
 }) => {
+  const { selectedDate, setSelectedDate, setRange } = useCalendarContext(); // Use context
   const [currentMonth, setCurrentMonth] = useState(startOfMonth(initialDate));
-  const [selectedDate, setSelectedDate] = useState(initialDate);
+
   const { tabsElement, currentTab } = useTabs([
     { id: "day", label: "Day" },
     { id: "week", label: "Week" },
@@ -222,6 +224,10 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
     { key: "fri", label: "FRI" },
     { key: "sat", label: "SAT" },
   ];
+
+  useEffect(() => {
+        setRange(currentTab as any);
+    }, [currentTab, setRange]);
 
   /* ---------- Map rows like BookingTable ---------- */
   const data: TableRow[] = (() => {
@@ -259,10 +265,7 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
                       ? "0.5px solid var(--light-gray-color)"
                       : "initial",
                 }}
-                onClick={() => {
-                  setSelectedDate(date);
-                  onSelectDay?.(date);
-                }}
+                onClick={() => setSelectedDate(date)}
               >
                 <span
                   style={{ fontSize: 20, opacity: isCurrentMonth ? 1 : 0.4 }}
