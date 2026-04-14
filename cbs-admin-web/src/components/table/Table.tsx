@@ -226,11 +226,11 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
 
   const priorityForDay = (date: Date) => {
     const counts = { high: 0, medium: 0, low: 0 };
-    if (!bookings || !bookings.data) return counts;
+    if (!bookings) return counts;
 
     const dateString = date.toDateString();
 
-    bookings.data.forEach((booking) => {
+    bookings.forEach((booking) => {
       const bookingDate = new Date(booking.date_time_locale).toDateString();
       if (bookingDate === dateString) {
         const pr = String(booking.priority).toLowerCase();
