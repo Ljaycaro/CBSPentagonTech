@@ -232,6 +232,7 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
 
     bookings.forEach((booking) => {
       const bookingDate = new Date(booking.date_time_locale).toDateString();
+      if(booking.status.toLowerCase() !== 'pending') return; // Only consider pending bookings for indicators
       if (bookingDate === dateString) {
         const pr = String(booking.priority).toLowerCase();
         if (pr === "high") counts.high++;
@@ -298,7 +299,7 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
                     <div style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'orange' }} title="Medium Priority" />
                   )}
                   {dayPriority.low > 0 && (
-                    <div style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'blue' }} title="Low Priority" />
+                    <div style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'green' }} title="Low Priority" />
                   )}
                 </div>
               </div>
