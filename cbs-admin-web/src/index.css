@@ -58,9 +58,10 @@ body {
   font-size: 0.85rem;
   display: inline-block;
 }
-.status-finished{ background: #28a745; }
-.status-cancelled{ background: #dc3545; }
-.status-in-progress{ background: #ff9800; }
+.status-completed{ background: #28a745; }
+.status-accepted{ background: #2865a7; }
+.status-rejected{ background: #dc3545; }
+.status-inprogress{ background: #ff9800; }
 .status-pending{ background: #6c757d; }
 
 /* Priority badges reuse the same badge style */

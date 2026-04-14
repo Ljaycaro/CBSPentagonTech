@@ -35,24 +35,40 @@ export const MinifiedFeedbacks = () => {
     }, [lastPage, hasMore, loading, fetch]);
 
     const filteredData = useMemo(() => {
-        return feedbacks.filter(item => {
+    if (!feedbacks) return [];
+
+    return feedbacks.filter(item => {
             const itemDate = new Date(item.date_given);
             
+            // Clone selectedDate and strip time for accurate comparisons
+            const startDate = new Date(selectedDate);
+            startDate.setHours(0, 0, 0, 0);
+
+            // 1. Single Day: Start Date (00:00) to Start Date (23:59)
             if (range === 'day') {
-                return itemDate.toDateString() === selectedDate.toDateString();
-            }
-            
-            if (range === 'month') {
-                return itemDate.getMonth() === selectedDate.getMonth() && 
-                       itemDate.getFullYear() === selectedDate.getFullYear();
+                return itemDate.toDateString() === startDate.toDateString();
             }
 
+            // 2. One Week After: From selectedDate to +7 days
             if (range === 'week') {
-                const diff = Math.abs(itemDate.getTime() - selectedDate.getTime());
-                return diff <= 3 * 24 * 60 * 60 * 1000;
+                const endDate = new Date(startDate);
+                endDate.setDate(startDate.getDate() + 7);
+                endDate.setHours(23, 59, 59, 999);
+
+                return itemDate >= startDate && itemDate <= endDate;
             }
+
+            // 3. One Month After: From selectedDate to same day next month
+            if (range === 'month') {
+                const endDate = new Date(startDate);
+                endDate.setMonth(startDate.getMonth() + 1);
+                endDate.setHours(23, 59, 59, 999);
+
+                return itemDate >= startDate && itemDate <= endDate;
+            }
+
             return true;
-        });
+        }).sort((a, b) => new Date(a.date_given).getTime() - new Date(b.date_given).getTime());
     }, [feedbacks, selectedDate, range]);
 
     return (

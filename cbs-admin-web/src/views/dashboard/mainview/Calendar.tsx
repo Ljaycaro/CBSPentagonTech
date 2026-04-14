@@ -14,17 +14,14 @@ export const Calendar = () => {
         {id: 'feedback', label: 'Feedback'},
         {id: 'bookings', label: 'Bookings'},
     ]);
-
-
-
-    
+   
 
     return (
         <>
             <CalendarProvider> {/* Wrap here */}
                 <GridContainer nCol={8}>
                     <h3 className="m-0 text-primary">Calendar</h3>
-                    <SummaryCard colStartEnd={['1', '3']} rowStartEnd={['2', '5']} maxHeight="75vh" hasCard={true}>
+                    <SummaryCard colStartEnd={['1', '3']} rowStartEnd={['2', '5']} maxHeight="75vh" hasCard={true} expandOnHover={false}>
                         {tabs(true)}
                         {currentTab === 'feedback' ? <MinifiedFeedbacks /> : <MinifiedBookings />}
                     </SummaryCard>
