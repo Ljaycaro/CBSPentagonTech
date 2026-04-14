@@ -205,9 +205,8 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
   initialDate = new Date(),
   onSelectDay,
 }) => {
-  const { selectedDate, setSelectedDate, setRange } = useCalendarContext(); // Use context
+  const { selectedDate, setSelectedDate, setRange, bookings } = useCalendarContext(); // Use context
   const [currentMonth, setCurrentMonth] = useState(startOfMonth(initialDate));
-
   const { tabsElement, currentTab } = useTabs([
     { id: "day", label: "Day" },
     { id: "week", label: "Week" },
@@ -224,6 +223,25 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
     { key: "fri", label: "FRI" },
     { key: "sat", label: "SAT" },
   ];
+
+  const priorityForDay = (date: Date) => {
+    const counts = { high: 0, medium: 0, low: 0 };
+    if (!bookings || !bookings.data) return counts;
+
+    const dateString = date.toDateString();
+
+    bookings.data.forEach((booking) => {
+      const bookingDate = new Date(booking.date_time_locale).toDateString();
+      if (bookingDate === dateString) {
+        const pr = String(booking.priority).toLowerCase();
+        if (pr === "high") counts.high++;
+        else if (pr === "medium") counts.medium++;
+        else counts.low++;
+      }
+    });
+
+    return counts;
+  };
 
   useEffect(() => {
         setRange(currentTab as any);
@@ -243,13 +261,13 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
 
             const isCurrentMonth = date.getMonth() === currentMonth.getMonth();
 
-            const isSelected =
-              date.toDateString() === selectedDate.toDateString();
-
+            const isSelected = date.toDateString() === selectedDate.toDateString();
+            
+            const dayPriority = priorityForDay(date);
             return (
               <div
                 key={dayIndex}
-                className="d-flex flex-column w-100 justify-content-start align-items-end p-2"
+                className="d-flex flex-column w-100 justify-content-between align-items-end p-2"
                 style={{
                   height: "90px",
                   background: isSelected
@@ -267,11 +285,22 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
                 }}
                 onClick={() => setSelectedDate(date)}
               >
-                <span
-                  style={{ fontSize: 20, opacity: isCurrentMonth ? 1 : 0.4 }}
-                >
+                <span style={{ fontSize: 20, opacity: isCurrentMonth ? 1 : 0.4 }}>
                   {date.getDate()}
                 </span>
+
+                {/* Display indicators if there are bookings */}
+                <div className="d-flex gap-1 mt-1">
+                  {dayPriority.high > 0 && (
+                    <div style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'red' }} title="High Priority" />
+                  )}
+                  {dayPriority.medium > 0 && (
+                    <div style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'orange' }} title="Medium Priority" />
+                  )}
+                  {dayPriority.low > 0 && (
+                    <div style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'blue' }} title="Low Priority" />
+                  )}
+                </div>
               </div>
             );
           })}
