@@ -1,0 +1,32 @@
+import { FastifyInstance } from "fastify";
+import { requireAuth, requirePermission } from "../auth/auth.middleware";
+import * as C from "./faculty.controller";
+
+export default async function facultyRoutes(fastify: FastifyInstance) {
+  fastify.get(
+    "/appointments/pending",
+    { preHandler: [requireAuth, requirePermission("faculty:appointments:view")] },
+    C.listPendingAppointments
+  );
+
+  fastify.get(
+    "/appointments/upcoming",
+    { preHandler: [requireAuth, requirePermission("faculty:appointments:view")] },
+    C.listUpcomingAppointments
+  );
+
+  fastify.get<{ Params: { appointment_id: string } }>(
+    "/appointments/:appointment_id",
+    { preHandler: [requireAuth, requirePermission("faculty:appointments:view")] },
+    C.getAppointmentDetail
+  );
+
+  fastify.patch<{
+    Params: { appointment_id: string };
+    Body: { action?: string; status?: string; notes?: string | null };
+  }>(
+    "/appointments/:appointment_id/status",
+    { preHandler: [requireAuth, requirePermission("faculty:appointments:manage")] },
+    C.reviewAppointment
+  );
+}

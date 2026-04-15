@@ -1,0 +1,88 @@
+export declare function listPendingAppointments(actor_user_id: string, q: any): Promise<{
+    page: number;
+    limit: number;
+    total: number;
+    data: {
+        appointment_id: any;
+        status: any;
+        priority: any;
+        topic: any;
+        reason: any;
+        date: any;
+        time_start: any;
+        time_end: any;
+        student_name: string;
+        student_photo: any;
+        student_school_id: any;
+        student_id: any;
+        course_id: any;
+        course_name: any;
+        course_abbreviation: any;
+        year_level: any;
+        student_program_label: string;
+        time_label: string;
+    }[];
+}>;
+export declare function listUpcomingAppointments(actor_user_id: string, q: any): Promise<{
+    page: number;
+    limit: number;
+    total: number;
+    data: {
+        appointment_id: any;
+        status: any;
+        priority: any;
+        topic: any;
+        reason: any;
+        date: any;
+        time_start: any;
+        time_end: any;
+        student_name: string;
+        student_photo: any;
+        student_school_id: any;
+        student_id: any;
+        course_id: any;
+        course_name: any;
+        course_abbreviation: any;
+        year_level: any;
+        student_program_label: string;
+        time_label: string;
+    }[];
+}>;
+export declare function getAppointmentDetail(actor_user_id: string, appointment_id: string): Promise<{
+    appointment_id: any;
+    faculty_id: any;
+    student_id: any;
+    status: any;
+    priority: any;
+    topic: any;
+    reason: any;
+    notes: any;
+    date: any;
+    time_start: any;
+    time_end: any;
+    time_label: string;
+    can_review: boolean;
+    student: {
+        student_id: any;
+        school_id: any;
+        first_name: any;
+        last_name: any;
+        full_name: string;
+        profile_photo_url: any;
+        course_id: any;
+        course_name: any;
+        course_abbreviation: any;
+        year_level: any;
+        program_label: string;
+    };
+}>;
+export declare function reviewAppointment(actor_user_id: string, appointment_id: string, body: {
+    action?: string;
+    status?: string;
+    notes?: string | null;
+}): Promise<{
+    success: boolean;
+    appointment_id: string;
+    status: string;
+}>;
+//# sourceMappingURL=faculty.service.d.ts.map

@@ -104,16 +104,12 @@ export async function listBookings(actor, q) {
     // Transform into UI-friendly fields
     const formatted = data.map((r) => ({
         appointment_id: r.appointment_id,
-        student: {
-            name: `${r.student_first_name} ${r.student_last_name}`,
-            photo: r.student_photo,
-            student_id: r.student_id,
-        },
-        faculty: {
-            name: `${r.faculty_first_name} ${r.faculty_last_name}`,
-            photo: r.faculty_photo,
-            faculty_id: r.faculty_id,
-        },
+        student_name: `${r.student_first_name} ${r.student_last_name}`,
+        student_photo: r.student_photo,
+        student_id: r.student_id,
+        faculty_name: `${r.faculty_first_name} ${r.faculty_last_name}`,
+        faculty_photo: r.faculty_photo,
+        faculty_id: r.faculty_id,
         date: r.date,
         time_start: r.time_start,
         time_end: r.time_end,
@@ -122,11 +118,9 @@ export async function listBookings(actor, q) {
         priority_level: r.priority === "high" ? "Prioritize" : r.priority === "low" ? "Low" : "Normal",
         status: r.status,
         topic: r.topic,
-        department: {
-            department_id: r.department_id,
-            name: r.department_name,
-            abbreviation: r.department_abbrev,
-        },
+        department_id: r.department_id,
+        department_name: r.department_name,
+        department_abbrev: r.department_abbrev,
     }));
     return {
         page,

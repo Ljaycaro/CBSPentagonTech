@@ -181,3 +181,39 @@ curl -i -X DELETE "$BASE_URL/admin/faculty/FACULTY_ID_HERE" \
 curl -i "$BASE_URL/admin/dashboard?month=2026-03" \
   -H "Authorization: Bearer $TOKEN"
 ```
+
+### Faculty Appointments
+
+```bash
+# Pending appointments for the logged-in faculty (requires faculty:appointments:view)
+curl -i "$BASE_URL/faculty/appointments/pending?page=1&limit=20&search=" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```bash
+# Upcoming appointments for the logged-in faculty (requires faculty:appointments:view)
+curl -i "$BASE_URL/faculty/appointments/upcoming?page=1&limit=20&search=" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```bash
+# Appointment detail for faculty review (requires faculty:appointments:view)
+curl -i "$BASE_URL/faculty/appointments/APPOINTMENT_ID_HERE" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```bash
+# Accept a pending appointment (requires faculty:appointments:manage)
+curl -i -X PATCH "$BASE_URL/faculty/appointments/APPOINTMENT_ID_HERE/status" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"accept","notes":"See you at the scheduled time."}'
+```
+
+```bash
+# Reject a pending appointment (requires faculty:appointments:manage)
+curl -i -X PATCH "$BASE_URL/faculty/appointments/APPOINTMENT_ID_HERE/status" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"reject","notes":"Please reschedule for another available slot."}'
+```

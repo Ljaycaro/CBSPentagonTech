@@ -40,35 +40,29 @@ function dateRangeWhere(qb, range) {
 }
 export async function listFeedbacks(actor, q) {
     const { page, limit, offset } = parsePage(q);
-    const range = String(q?.range ?? "today").toLowerCase(); // today|week|month
     const search = String(q?.search ?? "").trim();
     const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
     const base = db("tb_feedback as f")
         .join("tb_appointment as a", "f.appointment_id", "a.appointment_id")
-        // Student side
+        // Student side (Required)
         .join("tb_student as s", "a.student_id", "s.student_id")
         .join("tb_user as su", "s.user_id", "su.user_id")
         .join("tb_course as c", "s.course_id", "c.course_id")
         .join("tb_department as d", "c.department_id", "d.department_id")
-        // Faculty side (optional but useful)
-        .join("tb_faculty as fac", "a.faculty_id", "fac.faculty_id")
-        .join("tb_user as fu", "fac.user_id", "fu.user_id")
+        // Faculty side (Changed to leftJoin to prevent filtering out unassigned feedback)
+        .leftJoin("tb_faculty as fac", "a.faculty_id", "fac.faculty_id")
+        .leftJoin("tb_user as fu", "fac.user_id", "fu.user_id")
         .select("f.feedback_id", "f.feedback_text", "f.date_given", "a.appointment_id", "a.status as appointment_status", "a.date as appointment_date", "a.time_start", "a.time_end", "a.priority", "s.student_id", "su.user_id as student_user_id", "su.first_name as student_first_name", "su.last_name as student_last_name", "su.profile_photo_url as student_photo", "c.course_id", "c.name as course_name", "c.abbreviation as course_abbrev", "s.year_level", "d.department_id", "d.name as department_name", "d.abbreviation as department_abbrev", "fac.faculty_id", "fu.first_name as faculty_first_name", "fu.last_name as faculty_last_name");
-    // If you later add f.is_visible:
+    // Dynamic column check
     const hasVisible = await db.schema.hasColumn("tb_feedback", "is_visible");
     if (hasVisible) {
         base.select("f.is_visible");
     }
-    // Dept scope: faculty_admin only sees feedback within their dept (via student course dept)
+    // Row-level Security: Filter by Dept if Faculty Admin
     if (isFacultyAdmin && !isSystemAdmin) {
         base.where("d.department_id", actorDept);
     }
-    // Range filter
-    if (!["today", "week", "month"].includes(range)) {
-        throw new Error("Invalid range. Use today|week|month.");
-    }
-    dateRangeWhere(base, range);
-    // Search (student name / course)
+    // Search filter (keeps backend performant)
     if (search) {
         base.andWhere((qb) => {
             qb.where("su.first_name", "like", `%${search}%`)
@@ -77,16 +71,16 @@ export async function listFeedbacks(actor, q) {
                 .orWhere("c.abbreviation", "like", `%${search}%`);
         });
     }
+    // Sorting
     base.orderBy("f.date_given", "desc").orderBy("f.feedback_id", "desc");
     const countQ = base.clone().clearSelect().clearOrder().count({ total: "*" }).first();
     const dataQ = base.clone().limit(limit).offset(offset);
     const [countRow, data] = await Promise.all([countQ, dataQ]);
     return {
-        range,
         page,
         limit,
         total: Number(countRow?.total ?? 0),
-        data,
+        data: data,
     };
 }
 // Optional: requires tb_feedback.is_visible column
