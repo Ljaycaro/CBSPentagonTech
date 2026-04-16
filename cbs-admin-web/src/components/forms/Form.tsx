@@ -15,8 +15,6 @@ export interface FormProps {
 }
 
 export const Form = (prop: FormProps) => {
-  const { sendRequest } = useAjax(prop.method, prop.action ?? "");
-
   return (
     <form
       className={`${prop.className} d-flex w-100 flex-column`}

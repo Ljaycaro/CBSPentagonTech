@@ -44,27 +44,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [token]);
 
   const login = async (username: string, password: string) => {
-    const {sendRequest} = useAjax("post", `${import.meta.env.VITE_BACKEND_URL}/auth/get-user-info`  );
+    const { post } = useAjax();
 
     try {
-      const loginResponse = await fetch(
-        `${import.meta.env.VITE_BACKEND_URL}/auth/login`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier: username, password }),
-        }
-      );
+      const loginResponse = await post(`auth/login`, { identifier: username, password }, false);
 
-      if (!loginResponse.ok) throw new Error("Login failed");
+      if (!loginResponse.token) throw new Error("Login failed");
 
-      const data = await loginResponse.json();
-      setToken(data.token);
+      setToken(loginResponse.token);
 
       //set token immedietely to ensure sendRequest includes it in the header
-      sessionStorage.setItem(STORAGE_KEY, data.token);
+      sessionStorage.setItem(STORAGE_KEY, loginResponse.token);
 
-      const userInfo = await sendRequest({ token: data.token });
+      const userInfo = await post(`auth/get-user-info`,  { token: loginResponse.token });
+      console.log(userInfo);
       sessionStorage.setItem(USER_KEY, JSON.stringify(userInfo.user));
 
     } catch (error) {
@@ -74,10 +67,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     
-    const {sendRequest} = useAjax("post", `${import.meta.env.VITE_BACKEND_URL}/auth/logout`  );
+    const { post } = useAjax();
 
     try { 
-      sendRequest({});
+      await post(`auth/logout`, {});
     } catch (error) {
       console.error("Logout error:", error);
     }

@@ -15,12 +15,12 @@ export const useAjax = () => {
         return response.json();
     }
 
-    const post = async (uri : string, data : {} = {}) => {
+    const post = async (uri : string, data : {} = {}, auth = true) => {
         const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/${uri}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${sessionStorage.getItem("auth_token") || ""}`
+                ...(auth ? { 'Authorization': `Bearer ${sessionStorage.getItem("auth_token") || ""}` } : {})
             },
             body: JSON.stringify(data),
         });
