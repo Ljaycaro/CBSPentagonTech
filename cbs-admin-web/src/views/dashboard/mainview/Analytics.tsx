@@ -165,7 +165,7 @@ export const Analytics = () => {
                                 '& .MuiLineElement-root': { strokeWidth: 3 }
                             }}
                             slotProps={{
-                                legend: { direction: "vertical", position: { vertical: 'middle', horizontal: 'right' }, itemGap: 10, labelStyle: { fontSize: 12 }, padding: { left: 20 } }
+                                legend: { direction: "vertical", position: { vertical: 'middle', horizontal: 'end' } }
                             }}
                         />
                     )}
