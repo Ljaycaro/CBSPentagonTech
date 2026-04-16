@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 import summaryCardStyle from './SummaryCard.module.css'
 export interface SummaryCardProp {
     className? : string,
@@ -37,43 +37,57 @@ export const SummaryCard = (props : SummaryCardProp) => {
     );
 }
 
-
-export interface SummaryCardIconProp{
-    fontSize?: string
+export interface SummaryCardIconProp {
+    fontSize?: string;
+    seed?: string; // Add a seed prop to ensure color stability
 }
 
 export const SummaryCardIcon = {
-    generateRandomBg: (prop: SummaryCardIconProp): CSSProperties[] => {
-        const hue = Math.random() * 360;
+    // Helper to turn a string into a consistent hue (0-360)
+    getHueFromString: (str: string): number => {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = str.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        return Math.abs(hash) % 360;
+    },
 
-        const bg = `hsla(${hue}, 75%, 75%, 1.00)`;
+    generateStyles: (prop: SummaryCardIconProp): CSSProperties[] => {
+        // Use the seed if provided, otherwise default to a fixed hue or random ONE-TIME
+        const hue = prop.seed ? SummaryCardIcon.getHueFromString(prop.seed) : 200; 
+
+        const bg = `hsla(${hue}, 75%, 90%, 1.00)`; // Lightened background for better contrast
         const fg = `linear-gradient(180deg, hsla(${hue}, 75%, 65%, 1.00) 0%, hsla(${hue}, 75%, 45%, 1.00) 100%)`;
 
         return [
             {
-                borderRadius: '16px',
+                borderRadius: '12px',
                 backgroundColor: bg,
                 width: '48px',
-                height: '48px'
+                height: '48px',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center'
             } as CSSProperties,
             {
-                fontSize: prop.fontSize ?? '1rem',
-                backgroundImage: fg, // ✅ use backgroundImage instead of background
+                fontSize: prop.fontSize ?? '1.5rem',
+                backgroundImage: fg,
                 WebkitBackgroundClip: 'text',
                 backgroundClip: 'text',
-                WebkitTextFillColor: 'transparent'
+                WebkitTextFillColor: 'transparent',
+                display: 'inline-block'
             } as CSSProperties
         ];
     },
-    Person : (prop : SummaryCardIconProp) => {
-        const styles = SummaryCardIcon.generateRandomBg(prop);
+
+    Person: (prop: SummaryCardIconProp) => {
+        // useMemo ensures the style isn't recalculated unless fontSize or seed changes
+        const styles = useMemo(() => SummaryCardIcon.generateStyles(prop), [prop.fontSize, prop.seed]);
 
         return (
-            <>
-                <div className="d-flex p-2 justify-content-center align-items-center" style={styles[0]}>
-                    <i className="bi bi-person-fill" style={styles[1]}></i>
-                </div>
-            </>
+            <div style={styles[0]}>
+                <i className="bi bi-person-fill" style={styles[1]}></i>
+            </div>
         );
     },
-}
+};
