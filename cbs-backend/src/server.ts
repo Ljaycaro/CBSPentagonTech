@@ -2,37 +2,22 @@
 import Fastify from "fastify";
 import db from "./db";
 import authRoutes from "./auth/auth.routes";
-import adminFacultyRoutes from "./admin/admin.faculty/admin.faculty.routes"
-import adminDashboardRoutes from "./admin/admin.dashboard/admin.dashboard.routes"
+import adminFacultyRoutes from "./admin/admin.faculty/admin.faculty.routes";
+import adminDashboardRoutes from "./admin/admin.dashboard/admin.dashboard.routes";
 import adminStudentRoutes from "./admin/admin.student/admin.student.routes";
-import adminFeedbackRoutes from "./admin/admin.feedback/admin.feedback.routes"; 
+import adminFeedbackRoutes from "./admin/admin.feedback/admin.feedback.routes";
 import adminBookingRoutes from "./admin/admin.booking/admin.booking.routes";
 import cors from "@fastify/cors";
 import fastifyStatic from "@fastify/static";
 import path from "path";
-import { fileURLToPath } from 'url';
 
-// Reconstruct __dirname for ES Modules
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Now your path logic will work:
+// 1. In CommonJS, __dirname is globally available. 
+// No need for fileURLToPath anymore.
 const distPath = path.join(__dirname, "../../cbs-admin-web/dist");
 
 const fastify = Fastify({ logger: true });
 
-await fastify.register(cors, {
-  origin: "http://localhost:5173",
-  credentials: true,
-});
-
-await fastify.register(fastifyStatic, {
-  root: distPath, 
-  prefix: "/", // Serve from root
-  wildcard: false, // Important: allows us to handle the catch-all manually
-});
-
-
+// 2. Health check route (Synchronous registration)
 fastify.get("/health/db", async (_req, reply) => {
   try {
     await db.raw("SELECT 1");
@@ -42,7 +27,7 @@ fastify.get("/health/db", async (_req, reply) => {
   }
 });
 
-// Routes
+// 3. Register Routes (Synchronous registration)
 fastify.register(adminBookingRoutes, { prefix: "/admin" });
 fastify.register(adminFeedbackRoutes, { prefix: "/admin" });
 fastify.register(adminStudentRoutes, { prefix: "/admin" });
@@ -54,10 +39,23 @@ fastify.setNotFoundHandler((_req, reply) => {
   return reply.sendFile("index.html");
 });
 
+// 4. Main Entry Point
 async function start() {
   try {
+    // MOVE AWAITS INSIDE HERE: This prevents Node from forcing ESM mode
+    await fastify.register(cors, {
+      origin: "http://localhost:5173",
+      credentials: true,
+    });
+
+    await fastify.register(fastifyStatic, {
+      root: distPath,
+      prefix: "/",
+      wildcard: false,
+    });
+
     await db.raw("SELECT 1");
-    fastify.log.info(" Database connected");
+    fastify.log.info("Database connected");
 
     await fastify.listen({ port: 3000, host: "0.0.0.0" });
   } catch (err) {
