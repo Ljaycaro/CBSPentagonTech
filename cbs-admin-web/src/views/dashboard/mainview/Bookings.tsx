@@ -87,12 +87,12 @@ export const Bookings = () => {
                         <input 
                             type="text" 
                             className="form-control form-control-sm ps-4" 
-                            placeholder="Search (Regex supported)..."
+                            placeholder="Search (Names)..."
                             value={searchRegEx}
                             onChange={(e) => setSearchRegEx(e.target.value)}
-                            style={{ borderRadius: '10px' }}
+                            style={{ borderRadius: '24px', height: '42px' }}
                         />
-                        <i className="bi bi-search position-absolute" style={{ left: '10px', top: '5px', fontSize: '0.8rem' }}></i>
+                        <i className="bi bi-search position-absolute" style={{ left: '10px', top: '12px', fontSize: '0.8rem' }}></i>
                     </div>
 
                     <div className='d-flex justify-content-center align-items-center' style={{ border: '0.25px solid lightgray', backgroundColor: 'var(--secondary-color)', borderRadius: '12px', cursor: 'pointer', height: '38px' }}>
