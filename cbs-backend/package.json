@@ -11,7 +11,9 @@
     "migrate:make": "tsx ./node_modules/knex/bin/cli.js migrate:make --knexfile knexfile.ts",
     "migrate:rollback": "tsx ./node_modules/knex/bin/cli.js migrate:rollback --knexfile knexfile.ts",
     "migrate:status": "tsx ./node_modules/knex/bin/cli.js migrate:status --knexfile knexfile.ts",
-    "seed": "tsx ./node_modules/knex/bin/cli.js seed:run --knexfile knexfile.ts"
+    "seed": "tsx ./node_modules/knex/bin/cli.js seed:run --knexfile knexfile.ts",
+    "db:reset": "tsx ./scripts/reset-db.ts",
+    "rebuild-db": "npm run db:reset && npm run migrate && npm run seed"
   },
   "dependencies": {
     "@fastify/cookie": "^10.0.1",
