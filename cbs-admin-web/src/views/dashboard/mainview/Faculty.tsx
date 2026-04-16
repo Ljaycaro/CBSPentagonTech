@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { SummaryCard } from "../../../components/cards/SummaryCard";
 import { GridContainer } from "../../../components/grid/GridContainer";
 import { Button } from "../../../components/buttons/Button";
@@ -6,34 +6,36 @@ import { SearchBar } from "../../../components/SearchBar";
 import { ProfileCard } from "../../../components/cards/ProfileCard";
 import { BookingTable } from "../../../components/table/Table";
 import { useFetchFaculty } from "../../../hooks/api/useFetchFaculty";
-import type { FacultyDTO } from "../../../dto/facultyDto";
+import { CircularProgress, Box } from "@mui/material";
 
 export const Faculty = () => {
-
     const [searchRegEx, setSearchRegEx] = useState('');
     const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>('list');
-    const [filterBy, setFilterBy] = useState<'name' | 'date_added'>('name');
-    const [order, setOrder] = useState<'asc' | 'desc'>('asc');
-    const [filteredData, setFilteredData] = useState<FacultyDTO[]>([]);
-
-    const {fetch , headers} = useFetchFaculty();
+    
+    // Use the new hook properties
+    const { fetch, facultyMembers, headers, loading } = useFetchFaculty();
 
     const toggleDisplayItem = () => {
-        if(displayItemAs == 'list') setDisplayItemAs('grid');
-        else setDisplayItemAs('list');
+        setDisplayItemAs(prev => prev === 'list' ? 'grid' : 'list');
     }
 
-    useEffect( () => {
-        const fetchData = async () => {
-            const facultyMembers = await fetch();
-            const searchExp = new RegExp(searchRegEx);
-            const filteredData = facultyMembers.data.filter( (e) => e.name.match(searchExp));
+    // Initial Fetch
+    useEffect(() => {
+        fetch(1);
+    }, []); // Run once on mount
 
-            setFilteredData(filteredData)
+    // Filter data based on search input
+    const filteredData = useMemo(() => {
+        if (!searchRegEx) return facultyMembers;
+        
+        try {
+            const searchExp = new RegExp(searchRegEx, 'i'); // 'i' for case-insensitive
+            return facultyMembers.filter((e) => e.name.match(searchExp));
+        } catch (e) {
+            // If regex is invalid while typing, return all or empty
+            return facultyMembers;
         }
-
-        fetchData();
-    }, [searchRegEx, displayItemAs, filterBy, order])
+    }, [searchRegEx, facultyMembers]);
 
     return (
         <>
@@ -42,14 +44,12 @@ export const Faculty = () => {
                     <h3 className="m-0 text-primary">Faculty</h3>
                     <SearchBar setValue={setSearchRegEx} placeholder="Search Faculty"/>
                 </SummaryCard>
-                <SummaryCard height="48px" hasCard={false} colStartEnd={['1', '6']} expandOnHover={false} className="d-flex flex-row justify-content-between">
 
+                <SummaryCard height="48px" hasCard={false} colStartEnd={['1', '6']} expandOnHover={false} className="d-flex flex-row justify-content-between">
                     {/* Filter Buttons */}
                     <div className='d-flex justify-content-center align-items-center h-100 w-25' style={{border: '0.25px solid lightgray', backgroundColor: 'var(--secondary-color)', borderRadius: '12px', cursor: 'pointer'}}>
-                        
-                        <div className="d-flex w-100 justify-content-center align-items-center " onClick={()=>{toggleDisplayItem()}}>
-                            {(displayItemAs == 'grid') ? <i style={{fontSize: '1.2rem'}} className="bi bi-grid"></i> : <i style={{fontSize: '1.2rem'}} className="bi bi-list-ul"></i>}
-                            
+                        <div className="d-flex w-100 justify-content-center align-items-center " onClick={toggleDisplayItem}>
+                            {(displayItemAs === 'grid') ? <i style={{fontSize: '1.2rem'}} className="bi bi-grid"></i> : <i style={{fontSize: '1.2rem'}} className="bi bi-list-ul"></i>}
                         </div>
                         <div className="h-100" style={{borderLeft: '0.25px solid lightgray'}}></div>
                         
@@ -59,27 +59,34 @@ export const Faculty = () => {
                         </div>
                         <div className="h-100" style={{borderLeft: '0.25px solid lightgray'}}></div>
                         <div className="d-flex w-100 justify-content-center align-items-center">
-                            {/* <i style={{fontSize: '1.2rem'}} className="bi bi-grid"></i> */}
-                            <h6 className="m-0 text">A-Z</h6>
+                            <h6 className="m-0">A-Z</h6>
                         </div>
-                        
                     </div>
 
                     <Button.Blue>Add New Faculty</Button.Blue>
-
                 </SummaryCard>
 
-                {
-                    (displayItemAs == 'grid') ?
-                    filteredData?.map((entry, idx) => (
-                        <ProfileCard key={idx} name={entry.name} description={`${entry.department_abbrev} - ${entry.department_name}`} />
-                    )) : (
-                        <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-row justify-content-between p-4" colStartEnd={['1', '6']} rowStartEnd={['3', '6']}>
-                            <BookingTable header={headers} data={filteredData}/>
-                        </SummaryCard>
-                    )
-                }
-
+                {loading && facultyMembers.length === 0 ? (
+                    <Box sx={{ gridColumn: 'span 5', display: 'flex', justifyContent: 'center', py: 5 }}>
+                        <CircularProgress />
+                    </Box>
+                ) : (
+                    <>
+                        {displayItemAs === 'grid' ? (
+                            filteredData?.map((entry) => (
+                                <ProfileCard 
+                                    key={entry.faculty_id} 
+                                    name={entry.name} 
+                                    description={`${entry.department_abbrev} - ${entry.department_name}`} 
+                                />
+                            ))
+                        ) : (
+                            <SummaryCard expandOnHover={false} hasCard={true} className="d-flex flex-column p-4" colStartEnd={['1', '6']} rowStartEnd={['3', '6']}>
+                                <BookingTable header={headers} data={filteredData}/>
+                            </SummaryCard>
+                        )}
+                    </>
+                )}
             </GridContainer>
         </>
     );
