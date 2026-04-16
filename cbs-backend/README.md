@@ -197,6 +197,12 @@ curl -i "$BASE_URL/faculty/appointments/upcoming?page=1&limit=20&search=" \
 ```
 
 ```bash
+# Calendar data for the logged-in faculty (requires faculty:appointments:view)
+curl -i "$BASE_URL/faculty/appointments/calendar?month=2026-04&date=2026-04-17" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```bash
 # Appointment detail for faculty review (requires faculty:appointments:view)
 curl -i "$BASE_URL/faculty/appointments/APPOINTMENT_ID_HERE" \
   -H "Authorization: Bearer $TOKEN"

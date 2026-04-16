@@ -48,6 +48,42 @@ export declare function listUpcomingAppointments(actor_user_id: string, q: any):
         time_label: string;
     }[];
 }>;
+export declare function getCalendarAppointments(actor_user_id: string, q: any): Promise<{
+    month: string;
+    selected_date: string;
+    dates: {
+        date: string;
+        total_appointments: number;
+        pending_count: number;
+        accepted_count: number;
+        completed_count: number;
+        other_count: number;
+    }[];
+    selected_date_appointments: {
+        notes: any;
+        created_at: any;
+        updated_at: any;
+        detail_url: string;
+        appointment_id: any;
+        status: any;
+        priority: any;
+        topic: any;
+        reason: any;
+        date: any;
+        time_start: any;
+        time_end: any;
+        student_name: string;
+        student_photo: any;
+        student_school_id: any;
+        student_id: any;
+        course_id: any;
+        course_name: any;
+        course_abbreviation: any;
+        year_level: any;
+        student_program_label: string;
+        time_label: string;
+    }[];
+}>;
 export declare function getAppointmentDetail(actor_user_id: string, appointment_id: string): Promise<{
     appointment_id: any;
     faculty_id: any;

@@ -1,6 +1,17 @@
-import db from "../db";
+import db from "../../db";
 
 const UPCOMING_ACCEPTED_STATUSES = ["accepted", "confirmed"];
+const APPOINTMENT_STATUSES = new Set([
+  "pending",
+  "accepted",
+  "confirmed",
+  "rejected",
+  "cancelled",
+  "rescheduled",
+  "completed",
+  "finished",
+  "in_progress",
+]);
 
 function parsePage(q: any) {
   const page = Math.max(1, parseInt(q?.page ?? "1", 10));
@@ -70,6 +81,57 @@ function baseAppointmentQuery(faculty_id: string) {
     );
 }
 
+function formatDateOnly(value: Date) {
+  return value.toISOString().slice(0, 10);
+}
+
+function normalizeMonth(value?: string) {
+  const raw = String(value ?? "").trim();
+  if (!raw) {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  if (!/^\d{4}-\d{2}$/.test(raw)) throw new Error("month must be in YYYY-MM format");
+  return raw;
+}
+
+function normalizeDate(value: string | undefined, fieldName: string) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new Error(`${fieldName} must be in YYYY-MM-DD format`);
+  return raw;
+}
+
+function monthRange(month: string) {
+  const [year, monthValue] = month.split("-").map(Number);
+  const start = new Date(Date.UTC(year, monthValue - 1, 1));
+  const end = new Date(Date.UTC(year, monthValue, 1));
+
+  return {
+    start: formatDateOnly(start),
+    end: formatDateOnly(end),
+  };
+}
+
+function parseStatusFilter(input: any) {
+  const raw = String(input ?? "").trim();
+  if (!raw) return [];
+
+  const values = raw
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+
+  for (const value of values) {
+    if (!APPOINTMENT_STATUSES.has(value)) {
+      throw new Error(`Invalid status filter: ${value}`);
+    }
+  }
+
+  return values;
+}
+
 function formatAppointmentCard(row: any) {
   return {
     appointment_id: row.appointment_id,
@@ -90,6 +152,18 @@ function formatAppointmentCard(row: any) {
     year_level: row.year_level,
     student_program_label: `${row.course_abbreviation}-${row.year_level}`,
     time_label: `${row.time_start}-${row.time_end}`,
+  };
+}
+
+function formatCalendarAppointment(row: any) {
+  const base = formatAppointmentCard(row);
+
+  return {
+    ...base,
+    notes: row.notes,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    detail_url: `/faculty/appointments/${row.appointment_id}`,
   };
 }
 
@@ -147,6 +221,78 @@ export async function listUpcomingAppointments(actor_user_id: string, q: any) {
     limit,
     total: Number(countRow?.total ?? 0),
     data: rows.map(formatAppointmentCard),
+  };
+}
+
+export async function getCalendarAppointments(actor_user_id: string, q: any) {
+  const actorFaculty = await getActorFaculty(actor_user_id);
+  const month = normalizeMonth(q?.month);
+  const { start, end } = monthRange(month);
+  const selectedDateInput = normalizeDate(q?.date, "date");
+  const statusFilter = parseStatusFilter(q?.status);
+
+  const monthQuery = baseAppointmentQuery(actorFaculty.faculty_id)
+    .andWhere("a.date", ">=", start)
+    .andWhere("a.date", "<", end);
+
+  if (statusFilter.length) {
+    monthQuery.whereIn("a.status", statusFilter);
+  } else {
+    monthQuery.whereNotIn("a.status", ["rejected", "cancelled"]);
+  }
+
+  monthQuery.orderBy("a.date", "asc").orderBy("a.time_start", "asc");
+  const monthRows = await monthQuery;
+
+  const datesMap = new Map<
+    string,
+    {
+      date: string;
+      total_appointments: number;
+      pending_count: number;
+      accepted_count: number;
+      completed_count: number;
+      other_count: number;
+    }
+  >();
+
+  for (const row of monthRows as any[]) {
+    const key = String(row.date);
+    const current = datesMap.get(key) ?? {
+      date: key,
+      total_appointments: 0,
+      pending_count: 0,
+      accepted_count: 0,
+      completed_count: 0,
+      other_count: 0,
+    };
+
+    current.total_appointments += 1;
+
+    if (row.status === "pending") current.pending_count += 1;
+    else if (UPCOMING_ACCEPTED_STATUSES.includes(String(row.status))) current.accepted_count += 1;
+    else if (row.status === "completed" || row.status === "finished") current.completed_count += 1;
+    else current.other_count += 1;
+
+    datesMap.set(key, current);
+  }
+
+  const selected_date =
+    selectedDateInput && selectedDateInput.startsWith(`${month}-`)
+      ? selectedDateInput
+      : monthRows.length
+      ? String(monthRows[0].date)
+      : `${month}-01`;
+
+  const selected_date_appointments = monthRows
+    .filter((row: any) => String(row.date) === selected_date)
+    .map(formatCalendarAppointment);
+
+  return {
+    month,
+    selected_date,
+    dates: Array.from(datesMap.values()).sort((a, b) => a.date.localeCompare(b.date)),
+    selected_date_appointments,
   };
 }
 

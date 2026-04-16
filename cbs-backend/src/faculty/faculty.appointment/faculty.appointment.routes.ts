@@ -1,8 +1,8 @@
 import { FastifyInstance } from "fastify";
-import { requireAuth, requirePermission } from "../auth/auth.middleware";
-import * as C from "./faculty.controller";
+import { requireAuth, requirePermission } from "../../auth/auth.middleware";
+import * as C from "./faculty.appointment.controller";
 
-export default async function facultyRoutes(fastify: FastifyInstance) {
+export default async function facultyAppointmentRoutes(fastify: FastifyInstance) {
   fastify.get(
     "/appointments/pending",
     { preHandler: [requireAuth, requirePermission("faculty:appointments:view")] },
@@ -13,6 +13,12 @@ export default async function facultyRoutes(fastify: FastifyInstance) {
     "/appointments/upcoming",
     { preHandler: [requireAuth, requirePermission("faculty:appointments:view")] },
     C.listUpcomingAppointments
+  );
+
+  fastify.get(
+    "/appointments/calendar",
+    { preHandler: [requireAuth, requirePermission("faculty:appointments:view")] },
+    C.getCalendarAppointments
   );
 
   fastify.get<{ Params: { appointment_id: string } }>(

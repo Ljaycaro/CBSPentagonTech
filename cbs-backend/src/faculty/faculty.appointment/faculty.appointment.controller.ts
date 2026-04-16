@@ -1,5 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import * as S from "./faculty.service";
+import * as S from "./faculty.appointment.service";
 
 export async function listPendingAppointments(req: FastifyRequest, reply: FastifyReply) {
   try {
@@ -15,6 +15,16 @@ export async function listUpcomingAppointments(req: FastifyRequest, reply: Fasti
   try {
     const actor = (req as any).user;
     const result = await S.listUpcomingAppointments(actor.user_id, req.query as any);
+    return reply.send(result);
+  } catch (e: any) {
+    return reply.status(400).send({ error: e.message });
+  }
+}
+
+export async function getCalendarAppointments(req: FastifyRequest, reply: FastifyReply) {
+  try {
+    const actor = (req as any).user;
+    const result = await S.getCalendarAppointments(actor.user_id, req.query as any);
     return reply.send(result);
   } catch (e: any) {
     return reply.status(400).send({ error: e.message });

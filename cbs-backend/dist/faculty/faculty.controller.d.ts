@@ -1,6 +1,7 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 export declare function listPendingAppointments(req: FastifyRequest, reply: FastifyReply): Promise<never>;
 export declare function listUpcomingAppointments(req: FastifyRequest, reply: FastifyReply): Promise<never>;
+export declare function getCalendarAppointments(req: FastifyRequest, reply: FastifyReply): Promise<never>;
 export declare function getAppointmentDetail(req: FastifyRequest<{
     Params: {
         appointment_id: string;

@@ -19,6 +19,16 @@ export async function listUpcomingAppointments(req, reply) {
         return reply.status(400).send({ error: e.message });
     }
 }
+export async function getCalendarAppointments(req, reply) {
+    try {
+        const actor = req.user;
+        const result = await S.getCalendarAppointments(actor.user_id, req.query);
+        return reply.send(result);
+    }
+    catch (e) {
+        return reply.status(400).send({ error: e.message });
+    }
+}
 export async function getAppointmentDetail(req, reply) {
     try {
         const actor = req.user;
