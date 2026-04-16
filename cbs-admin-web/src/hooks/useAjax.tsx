@@ -1,9 +1,11 @@
 export const useAjax = () => {
+    const root = import.meta.env.VITE_BACKEND_URL || '';
+
     const get = async (uri: string, data: Record<string, any> = {}) => {
         const params = new URLSearchParams(data).toString();
 
         const response = await fetch(
-            `${import.meta.env.VITE_BACKEND_URL}/${uri}${!!params ? `?${params}` : ''}`,
+            `${root}/${uri}${!!params ? `?${params}` : ''}`,
             {
                 method: 'GET',
                 headers: {
@@ -16,7 +18,7 @@ export const useAjax = () => {
     }
 
     const post = async (uri : string, data : {} = {}, auth = true) => {
-        const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/${uri}`, {
+        const response = await fetch(`${root}/${uri}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
