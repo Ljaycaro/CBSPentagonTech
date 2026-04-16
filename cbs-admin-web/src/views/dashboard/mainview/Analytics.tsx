@@ -14,7 +14,7 @@ export const Analytics = () => {
 
     const [students, setStudents] = useState<StudentListDTO | undefined>(undefined);
     const [facultyMembers, setFacultyMembers] = useState<FacultyListDTO | undefined>(undefined);
-    const [bookingTransactions, setBookingTransactions] = useState<BookingTransactionListDTO | undefined>(undefined);
+    const {fetch : fetchBooking, headers : bookingHeaders, bookings} = useFetchBookings();
     const margin = { right: 24 };
     const uData = [4000, 3000, 2000, 2780, 1890, 2390, 3490];
     const pData = [2400, 1398, 9800, 3908, 4800, 3800, 4300];
@@ -28,8 +28,6 @@ export const Analytics = () => {
     'July',
     ];
 
-    const {fetch : fetchBooking, headers : bookingHeaders} = useFetchBookings();
-    
     useEffect( ()=>{
         const fetchData = async () => {
             try{
@@ -39,8 +37,7 @@ export const Analytics = () => {
                 const facultyMembers = await useAjax().get("admin/faculty");
                 setFacultyMembers(facultyMembers);
 
-                const bookingTransactions = await fetchBooking();
-                setBookingTransactions(bookingTransactions);
+                fetchBooking(1);
 
             }catch(err){
                 
@@ -77,7 +74,7 @@ export const Analytics = () => {
                 </SummaryCard>
                 <SummaryCard height="512px" rowStartEnd={['5', '7']} colStartEnd={['1', '5']} className="d-flex flex-column shadow p-3">
                     <h3 className="m-0 text-primary">Recent Booking Transactions</h3>
-                    <BookingTable className="mt-4" header={bookingHeaders} data={bookingTransactions?.data ?? []}/>
+                    <BookingTable className="mt-4" header={bookingHeaders} data={bookings ?? []}/>
                 </SummaryCard>
 
 
