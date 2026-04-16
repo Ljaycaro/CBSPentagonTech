@@ -8,12 +8,30 @@ import adminStudentRoutes from "./admin/admin.student/admin.student.routes";
 import adminFeedbackRoutes from "./admin/admin.feedback/admin.feedback.routes"; 
 import adminBookingRoutes from "./admin/admin.booking/admin.booking.routes";
 import cors from "@fastify/cors";
+import fastifyStatic from "@fastify/static";
+import path from "path";
+import { fileURLToPath } from 'url';
+
+// Reconstruct __dirname for ES Modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Now your path logic will work:
+const distPath = path.join(__dirname, "../../cbs-admin-web/dist");
+
 const fastify = Fastify({ logger: true });
 
 await fastify.register(cors, {
   origin: "http://localhost:5173",
   credentials: true,
 });
+
+await fastify.register(fastifyStatic, {
+  root: distPath, 
+  prefix: "/", // Serve from root
+  wildcard: false, // Important: allows us to handle the catch-all manually
+});
+
 
 fastify.get("/health/db", async (_req, reply) => {
   try {
@@ -31,6 +49,10 @@ fastify.register(adminStudentRoutes, { prefix: "/admin" });
 fastify.register(adminFacultyRoutes, { prefix: "/admin" });
 fastify.register(adminDashboardRoutes, { prefix: "/admin" });
 fastify.register(authRoutes, { prefix: "/auth" });
+
+fastify.setNotFoundHandler((_req, reply) => {
+  return reply.sendFile("index.html");
+});
 
 async function start() {
   try {
