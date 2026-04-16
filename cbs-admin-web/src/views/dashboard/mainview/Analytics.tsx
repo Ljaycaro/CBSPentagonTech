@@ -5,29 +5,29 @@ import { SummaryCard, SummaryCardIcon } from "../../../components/cards/SummaryC
 import { GridContainer } from "../../../components/grid/GridContainer";
 import { BookingTable } from "../../../components/table/Table";
 import { useFetchBookings } from "../../../hooks/api/useFetchBookings";
-import { useAjax } from "../../../hooks/useAjax";
+import { useFetchStudents } from "../../../hooks/api/useFetchStudents"; // New Hook
+import { useFetchFaculty } from "../../../hooks/api/useFetchFaculty";   // New Hook
 
 type ViewType = 'daily' | 'weekly' | 'monthly';
 
 export const Analytics = () => {
-    const [students, setStudents] = useState<any>(undefined);
-    const [facultyMembers, setFacultyMembers] = useState<any>(undefined);
     const [isDataLoaded, setIsDataLoaded] = useState(false);
     const [view, setView] = useState<ViewType>('monthly');
     
+    // API Hooks
     const { fetch: fetchBooking, headers: bookingHeaders, bookings } = useFetchBookings();
-    const ajax = useAjax();
+    const { fetch: fetchStudents, students } = useFetchStudents();
+    const { fetch: fetchFaculty, facultyMembers, total: totalFaculty } = useFetchFaculty();
 
     useEffect(() => {
         const init = async () => {
             try {
-                const [s, f] = await Promise.all([
-                    ajax.get("admin/students"),
-                    ajax.get("admin/faculty")
+                // Fetching first page for all datasets in parallel
+                await Promise.all([
+                    fetchStudents(1),
+                    fetchFaculty(1),
+                    fetchBooking(1, true)
                 ]);
-                setStudents(s);
-                setFacultyMembers(f);
-                await fetchBooking(1, true);
                 setIsDataLoaded(true);
             } catch (err) {
                 console.error("Fetch Error:", err);
@@ -35,14 +35,13 @@ export const Analytics = () => {
             }
         };
         init();
-    }, []);
+    }, [ ]);
 
     const chartAnalytics = useMemo(() => {
         if (!bookings || bookings.length === 0) return null;
 
         const stats: Record<string, { total: number; high: number; medium: number; low: number }> = {};
         
-        // 1. Unified aggregation for all priorities
         bookings.forEach((b: any) => {
             const date = new Date(b.date_time_locale);
             let label = "";
@@ -74,7 +73,6 @@ export const Analytics = () => {
         const mediumData = sortedLabels.map(l => stats[l].medium);
         const lowData = sortedLabels.map(l => stats[l].low);
 
-        // 2. Trend Projection
         const projectionLabels = [...sortedLabels, "Forecast A", "Forecast B"];
         const lastVal = totalData[totalData.length - 1] || 0;
         const prevVal = totalData[totalData.length - 2] || lastVal;
@@ -91,7 +89,6 @@ export const Analytics = () => {
             labels: projectionLabels,
             highPeak: Math.max(...highData),
             forecast: projectionData[projectionData.length - 1],
-            // Inside your chartAnalytics useMemo:
             series: [
                 { data: totalData, label: 'Total', area: true, color: '#0d6efd' },
                 { data: highData, label: 'High Priority', area: true, color: '#dc3545' },
@@ -103,22 +100,19 @@ export const Analytics = () => {
                     color: '#6c757d', 
                     connectNulls: true,
                     lineStyle: { strokeDasharray: '5 5' } 
-                    // Usually, projections aren't filled, but you can add area: true here too if desired
                 }
             ]
         };
     }, [bookings, view]);
 
-    const isLoading = !isDataLoaded || !bookings;
+    const isLoading = !isDataLoaded;
 
     return (
         <GridContainer>
-            {/* Header: Spans full width */}
             <SummaryCard expandOnHover={false} height="48px" hasCard={false} colStartEnd={['1', '6']} className="d-flex align-items-center">
                 <h3 className="m-0 text-primary">System Analytics</h3>
             </SummaryCard>
 
-            {/* Top Row: 4 Analytic Cards */}
             <SummaryAnalyticCard 
                 title="High Priority Peak" 
                 figure={chartAnalytics?.highPeak ?? 0} 
@@ -133,18 +127,18 @@ export const Analytics = () => {
             />
             <SummaryAnalyticCard 
                 title="Student Reach" 
-                figure={students?.total ?? 0} 
+                figure={students.length} // Real total from hook
                 description="Total active student accounts."
                 icon={<SummaryCardIcon.Person seed="red" />} 
             />
             <SummaryAnalyticCard 
                 title="Faculty Density" 
-                figure={facultyMembers?.total ?? 0} 
+                figure={totalFaculty} // Real total from hook
                 description="Active faculty members."
                 icon={<SummaryCardIcon.Person seed="faculty" />} 
             />
 
-            {/* Left Column: Chart (Rows 3-5) */}
+            {/* Left Column: Chart */}
             <SummaryCard expandOnHover={false} height="580px" rowStartEnd={['3', '5']} colStartEnd={['1', '4']} className="d-flex flex-column shadow p-4">
                 <div className="d-flex justify-content-between align-items-center mb-4">
                     <div>
@@ -158,32 +152,12 @@ export const Analytics = () => {
                     </ToggleButtonGroup>
                 </div>
                 
-                {/* The parent Box must have overflow: hidden and a relative position 
-                    to act as a boundary for the SVG 
-                */}
-                <Box sx={{ 
-                    flexGrow: 1, 
-                    width: '100%', 
-                    height: '100%', 
-                    minHeight: 0, // Critical for flex containers to allow shrinking
-                    display: 'flex', 
-                    justifyContent: 'center', 
-                    alignItems: 'center',
-                    position: 'relative',
-                    overflow: 'hidden' 
-                }}>
+                <Box sx={{ flexGrow: 1, width: '100%', height: '100%', minHeight: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative', overflow: 'hidden' }}>
                     {isLoading ? <CircularProgress /> : (
                         <LineChart
                             series={chartAnalytics?.series as any}
-                            xAxis={[{ 
-                                scaleType: 'point', 
-                                data: chartAnalytics?.labels, 
-                                tickLabelStyle: { fontSize: 11 } 
-                            }]}
-                            // Use margin to give space for the legend on the right
+                            xAxis={[{ scaleType: 'point', data: chartAnalytics?.labels, tickLabelStyle: { fontSize: 11 } }]}
                             margin={{ right: 150, left: 50, top: 40, bottom: 50 }} 
-                            
-                            // sx handles the internal styling
                             sx={{
                                 '.MuiChartsSurface-root': { backgroundColor: '#ffffff', borderRadius: '12px' },
                                 '& .MuiAreaElement-root': { fill: '#f0f0f0 !important', fillOpacity: 0.5 },
@@ -191,38 +165,30 @@ export const Analytics = () => {
                                 '& .MuiLineElement-root': { strokeWidth: 3 }
                             }}
                             slotProps={{
-                                legend: { 
-                                    direction: "vertical", 
-                                    position: { vertical: 'middle', horizontal: 'right' }, 
-                                    itemGap: 10, 
-                                    labelStyle: { fontSize: 12 }, 
-                                    padding: { left: 20 } 
-                                }
+                                legend: { direction: "vertical", position: { vertical: 'middle', horizontal: 'right' }, itemGap: 10, labelStyle: { fontSize: 12 }, padding: { left: 20 } }
                             }}
                         />
                     )}
                 </Box>
             </SummaryCard>
 
-            {/* Right Column: User Directory (Spans Rows 3-7) */}
-            {/* FIXED: Increased column width to 4-6 (or 4-5 if your grid is 4-col) so side-by-side works */}
+            {/* Right Column: User Directory */}
             <SummaryCard expandOnHover={false} height="1112px" rowStartEnd={['3', '7']} colStartEnd={['4', '6']} className="shadow p-4 d-flex flex-column">
                 <h3 className="m-0 text-primary mb-4">User Directory Summary</h3>
                 <div className="d-flex flex-column h-100">
-                    {/* Top Section: Students */}
                     <div className="mb-5">
                         <div className="d-flex justify-content-between align-items-center mb-3">
                             <h5 className="m-0 fw-bold">Recent Students</h5>
                             <SummaryCardIcon.Person seed="student_list" fontSize="1.1rem" />
                         </div>
                         <div className="overflow-auto" style={{ maxHeight: '400px' }}>
-                            {students?.data?.slice(0, 10).map((student: any, idx: number) => (
-                                <div key={idx} className="d-flex align-items-center p-2 border-bottom">
+                            {students.slice(0, 10).map((student, idx) => (
+                                <div key={student.student_id || idx} className="d-flex align-items-center p-2 border-bottom">
                                     <div className="bg-light rounded-circle p-2 me-3" style={{ width: '36px', height: '36px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                                         <i className="bi bi-mortarboard text-primary"></i>
                                     </div>
                                     <div className="text-truncate">
-                                        <p className="m-0 fw-bold small text-truncate">{student.name || 'Unnamed Student'}</p>
+                                        <p className="m-0 fw-bold small text-truncate">{student.name}</p>
                                         <p className="m-0 text-muted tiny" style={{ fontSize: '0.7rem' }}>{student.email}</p>
                                     </div>
                                 </div>
@@ -230,21 +196,20 @@ export const Analytics = () => {
                         </div>
                     </div>
 
-                    {/* Bottom Section: Faculty */}
                     <div>
                         <div className="d-flex justify-content-between align-items-center mb-3">
                             <h5 className="m-0 fw-bold">Active Faculty</h5>
                             <SummaryCardIcon.Person seed="faculty_list" fontSize="1.1rem" />
                         </div>
                         <div className="overflow-auto" style={{ maxHeight: '400px' }}>
-                            {facultyMembers?.data?.slice(0, 10).map((faculty: any, idx: number) => (
-                                <div key={idx} className="d-flex align-items-center p-2 border-bottom">
+                            {facultyMembers.slice(0, 10).map((faculty, idx) => (
+                                <div key={faculty.faculty_id || idx} className="d-flex align-items-center p-2 border-bottom">
                                     <div className="bg-light rounded-circle p-2 me-3" style={{ width: '36px', height: '36px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                                         <i className="bi bi-briefcase text-success"></i>
                                     </div>
                                     <div className="text-truncate">
-                                        <p className="m-0 fw-bold small text-truncate">{faculty.name || 'Faculty Member'}</p>
-                                        <p className="m-0 text-muted tiny" style={{ fontSize: '0.7rem' }}>{faculty.department}</p>
+                                        <p className="m-0 fw-bold small text-truncate">{faculty.name}</p>
+                                        <p className="m-0 text-muted tiny" style={{ fontSize: '0.7rem' }}>{faculty.department_abbrev}</p>
                                     </div>
                                 </div>
                             ))}
@@ -253,7 +218,7 @@ export const Analytics = () => {
                 </div>
             </SummaryCard>
 
-            {/* Left Column Bottom: Table (Rows 5-7) */}
+            {/* Left Column Bottom: Table */}
             <SummaryCard expandOnHover={false} height="512px" rowStartEnd={['5', '7']} colStartEnd={['1', '4']} className="d-flex flex-column shadow p-3">
                 <h3 className="m-0 text-primary">Live Transaction Log</h3>
                 <BookingTable className="mt-4" header={bookingHeaders} data={bookings ?? []}/>
