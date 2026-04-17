@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { SidebarNavGroup } from './SidebarNavGroup'
 import { SidebarNavItem } from './SidebarNavItem'
 
@@ -13,6 +13,9 @@ import { Bookings } from "../mainview/Bookings";
 import { Calendar } from "../mainview/Calendar";
 import { useAuth } from "../../../hooks/auth";
 
+import sandiganLogo from "./../../../assets/sandigan_logo.png";
+import sandiganName from "./../../../assets/sandigan_name.png";
+
 export const Sidebar = () => {
 
     const sidebarOpenContext = useContext(SidebarOpenContext);    
@@ -26,8 +29,16 @@ export const Sidebar = () => {
         <div className={`${stylesheet.sidebar} ${sidebarOpenContext.sidebarOpen ? '' : stylesheet['hide-sidebar']} d-flex pt-2 flex-column`} >
             {/** Title System */}
             <div className="d-flex px-4 align-items-center" style={{height: '80px'}}>
-                <h5 className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? '' : stylesheet['hide-title']}`} style={{fontWeight: '700', position: 'absolute'}} ><span style={{color: 'var(--primary-color)'}}>Consultation</span><br/><span style={{color: 'var(--black-color)'}}>Booking System</span></h5> 
-                <h5 className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? stylesheet['hide-title'] : ''}`} style={{fontWeight: '700', position: 'absolute'}} ><span style={{color: 'var(--primary-color)'}}>C</span><span style={{color: 'var(--black-color)'}}>BS</span></h5>
+                {/* <h5 className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? '' : stylesheet['hide-title']}`} style={{fontWeight: '700', position: 'absolute'}} ><span style={{color: 'var(--primary-color)'}}>Consultation</span><br/><span style={{color: 'var(--black-color)'}}>Booking System</span></h5> 
+                <h5 className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? stylesheet['hide-title'] : ''}`} style={{fontWeight: '700', position: 'absolute'}} ><span style={{color: 'var(--primary-color)'}}>C</span><span style={{color: 'var(--black-color)'}}>BS</span></h5> */}
+            
+
+                <img className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? stylesheet['hide-title'] : '' }`} src={sandiganLogo} height="50px" alt="Sandigan Logo" /> : 
+                <img className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? '' : stylesheet['hide-title'] }`} src={sandiganName} height="40px" alt="Sandigan Name" />
+
+                
+                
+
             </div>
             
             {/** Navigation Buttons */}
