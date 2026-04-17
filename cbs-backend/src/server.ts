@@ -13,11 +13,6 @@ import facultyProfileRoutes from "./faculty/faculty.profile/faculty.profile.rout
 import cors from "@fastify/cors";
 const fastify = Fastify({ logger: true });
 
-await fastify.register(cors, {
-  origin: "http://localhost:5173",
-  credentials: true,
-});
-
 fastify.get("/health/db", async (_req, reply) => {
   try {
     await db.raw("SELECT 1");
@@ -43,8 +38,14 @@ fastify.register(authRoutes, { prefix: "/auth" });
 
 async function start() {
   try {
+    await fastify.register(cors, {
+      origin: "http://localhost:5173",
+      credentials: true,
+    });
     await db.raw("SELECT 1");
     fastify.log.info(" Database connected");
+
+    
 
     await fastify.listen({ port: 3000, host: "0.0.0.0" });
   } catch (err) {
