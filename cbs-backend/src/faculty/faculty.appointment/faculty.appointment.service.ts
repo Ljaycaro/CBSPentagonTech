@@ -1,6 +1,7 @@
 import db from "../../db";
 
 const UPCOMING_ACCEPTED_STATUSES = ["accepted", "confirmed"];
+const APPOINTMENT_PRIORITIES = new Set(["low", "medium", "high"]);
 const APPOINTMENT_STATUSES = new Set([
   "pending",
   "accepted",
@@ -137,6 +138,12 @@ function formatAppointmentCard(row: any) {
     appointment_id: row.appointment_id,
     status: row.status,
     priority: row.priority,
+    priority_label:
+      row.priority === "high"
+        ? "High"
+        : row.priority === "medium"
+        ? "Medium"
+        : "Low",
     topic: row.topic,
     reason: row.reason,
     date: row.date,
@@ -221,6 +228,68 @@ export async function listUpcomingAppointments(actor_user_id: string, q: any) {
     limit,
     total: Number(countRow?.total ?? 0),
     data: rows.map(formatAppointmentCard),
+  };
+}
+
+export async function listAppointmentHistory(actor_user_id: string, q: any) {
+  const actorFaculty = await getActorFaculty(actor_user_id);
+  const { page, limit, offset } = parsePage(q);
+  const search = String(q?.search ?? "").trim();
+  const statusFilter = parseStatusFilter(q?.status);
+  const date = normalizeDate(q?.date, "date");
+
+  const base = baseAppointmentQuery(actorFaculty.faculty_id).andWhere((qb: any) => {
+    qb.where("a.date", "<", db.raw("CURDATE()"))
+      .orWhereIn("a.status", ["completed", "finished", "rejected", "cancelled"]);
+  });
+
+  if (statusFilter.length) {
+    base.whereIn("a.status", statusFilter);
+  }
+
+  if (date) {
+    base.andWhere("a.date", date);
+  }
+
+  applySearch(base, search);
+  base.orderBy("a.date", "desc").orderBy("a.time_start", "desc");
+
+  const [countRow, rows] = await Promise.all([
+    base.clone().clearSelect().clearOrder().count<{ total: any }>({ total: "*" }).first(),
+    base.clone().limit(limit).offset(offset),
+  ]);
+
+  const appointmentIds = rows.map((row: any) => row.appointment_id);
+  let feedbackMap = new Map<string, { feedback_id: string }>();
+
+  if (appointmentIds.length) {
+    const feedbackRows = await db("tb_feedback")
+      .whereIn("appointment_id", appointmentIds)
+      .andWhere("sender_id", actorFaculty.user_id)
+      .select("feedback_id", "appointment_id");
+
+    feedbackMap = new Map(
+      (feedbackRows as any[]).map((row) => [String(row.appointment_id), { feedback_id: String(row.feedback_id) }])
+    );
+  }
+
+  return {
+    page,
+    limit,
+    total: Number(countRow?.total ?? 0),
+    data: rows.map((row: any) => {
+      const card = formatAppointmentCard(row);
+      const feedback = feedbackMap.get(String(row.appointment_id));
+
+      return {
+        ...card,
+        detail_url: `/faculty/appointments/${row.appointment_id}`,
+        has_feedback: Boolean(feedback),
+        feedback_id: feedback?.feedback_id ?? null,
+        feedback_detail_url: feedback ? `/faculty/feedbacks/${feedback.feedback_id}` : null,
+        can_leave_feedback: ["completed", "finished"].includes(String(row.status)) && !feedback,
+      };
+    }),
   };
 }
 
@@ -319,6 +388,7 @@ export async function getAppointmentDetail(actor_user_id: string, appointment_id
     time_end: row.time_end,
     time_label: `${row.time_start}-${row.time_end}`,
     can_review: row.status === "pending",
+    can_set_priority: true,
     student: {
       student_id: row.student_id,
       school_id: row.student_school_id,
@@ -333,6 +403,14 @@ export async function getAppointmentDetail(actor_user_id: string, appointment_id
       program_label: `${row.course_abbreviation}-${row.year_level}`,
     },
   };
+}
+
+function normalizePriority(input: string) {
+  const value = String(input ?? "").trim().toLowerCase();
+  if (!APPOINTMENT_PRIORITIES.has(value)) {
+    throw new Error("Invalid priority. Use low, medium, or high.");
+  }
+  return value;
 }
 
 function resolveDecisionStatus(input: string) {
@@ -375,5 +453,37 @@ export async function reviewAppointment(
     success: true,
     appointment_id,
     status,
+  };
+}
+
+export async function updateAppointmentPriority(
+  actor_user_id: string,
+  appointment_id: string,
+  body: { priority?: string }
+) {
+  const actorFaculty = await getActorFaculty(actor_user_id);
+  const priority = normalizePriority(body.priority ?? "");
+
+  const appointment = await db("tb_appointment")
+    .where({
+      appointment_id,
+      faculty_id: actorFaculty.faculty_id,
+    })
+    .select("appointment_id")
+    .first();
+
+  if (!appointment) throw new Error("Appointment not found");
+
+  await db("tb_appointment")
+    .where({ appointment_id })
+    .update({
+      priority,
+      updated_at: new Date(),
+    });
+
+  return {
+    success: true,
+    appointment_id,
+    priority,
   };
 }

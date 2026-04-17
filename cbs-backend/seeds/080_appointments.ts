@@ -120,7 +120,7 @@ export async function seed(knex: Knex): Promise<void> {
               topic: pickOne(TOPICS),
               reason: pickOne(STUDENT_REASONS),
               notes: status === "completed" ? pickOne(FACULTY_NOTES) : null,
-              priority: Math.random() < 0.33 ? "high" : Math.random() < 0.5 ? "medium" : "low",
+              priority: "medium",
               created_at: new Date(dateObj.getTime() - 86400000 * 2), // Created 2 days before appt
               updated_at: new Date(),
             });

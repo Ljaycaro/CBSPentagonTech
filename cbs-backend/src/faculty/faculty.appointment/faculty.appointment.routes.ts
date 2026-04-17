@@ -16,6 +16,12 @@ export default async function facultyAppointmentRoutes(fastify: FastifyInstance)
   );
 
   fastify.get(
+    "/appointments/history",
+    { preHandler: [requireAuth, requirePermission("faculty:appointments:view")] },
+    C.listAppointmentHistory
+  );
+
+  fastify.get(
     "/appointments/calendar",
     { preHandler: [requireAuth, requirePermission("faculty:appointments:view")] },
     C.getCalendarAppointments
@@ -34,5 +40,14 @@ export default async function facultyAppointmentRoutes(fastify: FastifyInstance)
     "/appointments/:appointment_id/status",
     { preHandler: [requireAuth, requirePermission("faculty:appointments:manage")] },
     C.reviewAppointment
+  );
+
+  fastify.patch<{
+    Params: { appointment_id: string };
+    Body: { priority?: string };
+  }>(
+    "/appointments/:appointment_id/priority",
+    { preHandler: [requireAuth, requirePermission("faculty:appointments:manage")] },
+    C.updateAppointmentPriority
   );
 }

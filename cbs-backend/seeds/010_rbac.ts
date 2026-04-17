@@ -39,6 +39,8 @@ export async function seed(knex: Knex): Promise<void> {
     { permission_id: uuidv4(), name: "faculty:availability:manage", description: "Manage faculty Schedule" },
     { permission_id: uuidv4(), name: "faculty:appointments:view", description: "View faculty appointments" },
     { permission_id: uuidv4(), name: "faculty:appointments:manage", description: "Accept or reject faculty appointments" },
+    { permission_id: uuidv4(), name: "faculty:feedback:view", description: "View faculty feedback records" },
+    { permission_id: uuidv4(), name: "faculty:feedback:manage", description: "Leave faculty feedback for appointments" },
     
     
       { permission_id: uuidv4(), name: "student:app:access", description: "Access student application" },
@@ -56,11 +58,11 @@ export async function seed(knex: Knex): Promise<void> {
    for (const p of perms) groupPerms.push({ group_id: G.system_admin, permission_id: p.permission_id });
 
    //faculty admin
-   ["admin:bookings:view","admin:bookings:manage","admin:feedback:view","admin:feedback:manage","admin:students:view","admin:students:detail","admin:dashboard:view","admin:users:provision","admin:users:assign_role","admin:users:remove","admin:faculty:view","admin:faculty:bookings:view", "faculty:app:access", "faculty:availability:manage", "faculty:appointments:view", "faculty:appointments:manage"]
+   ["admin:bookings:view","admin:bookings:manage","admin:feedback:view","admin:feedback:manage","admin:students:view","admin:students:detail","admin:dashboard:view","admin:users:provision","admin:users:assign_role","admin:users:remove","admin:faculty:view","admin:faculty:bookings:view", "faculty:app:access", "faculty:availability:manage", "faculty:appointments:view", "faculty:appointments:manage", "faculty:feedback:view", "faculty:feedback:manage"]
     .forEach(name => groupPerms.push({ group_id: G.faculty_admin, permission_id: P[name] }));
 
     //faculty
-     ["faculty:app:access", "faculty:availability:manage", "faculty:appointments:view", "faculty:appointments:manage"]
+     ["faculty:app:access", "faculty:availability:manage", "faculty:appointments:view", "faculty:appointments:manage", "faculty:feedback:view", "faculty:feedback:manage"]
     .forEach(name => groupPerms.push({ group_id: G.faculty, permission_id: P[name] }));
 
     //student

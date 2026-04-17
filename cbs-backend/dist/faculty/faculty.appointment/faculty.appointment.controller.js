@@ -19,6 +19,16 @@ export async function listUpcomingAppointments(req, reply) {
         return reply.status(400).send({ error: e.message });
     }
 }
+export async function listAppointmentHistory(req, reply) {
+    try {
+        const actor = req.user;
+        const result = await S.listAppointmentHistory(actor.user_id, req.query);
+        return reply.send(result);
+    }
+    catch (e) {
+        return reply.status(400).send({ error: e.message });
+    }
+}
 export async function getCalendarAppointments(req, reply) {
     try {
         const actor = req.user;
@@ -43,6 +53,16 @@ export async function reviewAppointment(req, reply) {
     try {
         const actor = req.user;
         const result = await S.reviewAppointment(actor.user_id, req.params.appointment_id, req.body);
+        return reply.send(result);
+    }
+    catch (e) {
+        return reply.status(400).send({ error: e.message });
+    }
+}
+export async function updateAppointmentPriority(req, reply) {
+    try {
+        const actor = req.user;
+        const result = await S.updateAppointmentPriority(actor.user_id, req.params.appointment_id, req.body);
         return reply.send(result);
     }
     catch (e) {
