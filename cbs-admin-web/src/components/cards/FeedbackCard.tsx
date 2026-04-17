@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { daoStudentData } from "../../api/dao/StudentData"
 import { SummaryCard } from "./SummaryCard"
+import { StatusBadge } from "../../views/components/Badge";
 
 export interface FeedbackCardProp {
     studentData : daoStudentData,
@@ -24,7 +25,10 @@ export const FeedbackCard = (props : FeedbackCardProp) => {
                     <div className="d-flex w-100 flex-column px-2">
                         <h6 className="m-0" style={{fontWeight: '700'}}>{props.studentData.name}</h6>
                         <p className="m-0" style={{color: 'var(--text-color-primary)'}}><em>{props.studentData.course} - {props.studentData.year_level} Year</em></p>
-                        <p className="m-0">{props.status}</p>
+                        {/* <p className="m-0">{props.status}</p> */}
+                        <div className="w-25">
+                            <StatusBadge level={props.status} text={props.status}/>
+                        </div>
                     </div>
                 </div>
                 <div className="p-2 mt-4" style={{border: `1px solid ${accent}`, borderRadius: '12px'}}>
