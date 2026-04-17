@@ -11,7 +11,7 @@ export const SidebarOpenContext = createContext<any>({});
 
 export const Dashboard = () => {
 
-    const [mainView, setMainViewState] = useState<React.ReactNode>(null);
+    const [mainView, setMainViewState] = useState<React.ReactNode>(<Analytics/>); // set the first view to Analytics
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     const setMainView = (node : React.ReactNode) => {
