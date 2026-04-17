@@ -31,7 +31,7 @@ fastify.get("/health/db", async (_req, reply) => {
 });
 
 // serve static files
-fastify.get('/', async (req, reply) => {
+fastify.get('/*', async (req, reply) => {
   return reply.sendFile('index.html');
 });
 
