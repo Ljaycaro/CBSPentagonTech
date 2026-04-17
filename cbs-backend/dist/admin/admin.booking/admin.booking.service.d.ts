@@ -4,16 +4,12 @@ export declare function listBookings(actor: any, q: any): Promise<{
     total: number;
     data: {
         appointment_id: any;
-        student: {
-            name: string;
-            photo: any;
-            student_id: any;
-        };
-        faculty: {
-            name: string;
-            photo: any;
-            faculty_id: any;
-        };
+        student_name: string;
+        student_photo: any;
+        student_id: any;
+        faculty_name: string;
+        faculty_photo: any;
+        faculty_id: any;
         date: any;
         time_start: any;
         time_end: any;
@@ -22,11 +18,9 @@ export declare function listBookings(actor: any, q: any): Promise<{
         priority_level: string;
         status: any;
         topic: any;
-        department: {
-            department_id: any;
-            name: any;
-            abbreviation: any;
-        };
+        department_id: any;
+        department_name: any;
+        department_abbrev: any;
     }[];
 }>;
 export declare function updateBookingStatus(actor: any, appointment_id: string, body: {

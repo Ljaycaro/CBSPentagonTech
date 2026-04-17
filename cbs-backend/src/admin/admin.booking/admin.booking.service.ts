@@ -154,7 +154,7 @@ export async function listBookings(actor: any, q: any) {
     date_time_label: `${r.date} ${r.time_start} - ${r.time_end}`,
     priority: r.priority,
     priority_level:
-      r.priority === "high" ? "Prioritize" : r.priority === "low" ? "Low" : "Normal",
+      r.priority === "high" ? "High" : r.priority === "medium" ? "Medium" : "Low",
     status: r.status,
     topic: r.topic,
     

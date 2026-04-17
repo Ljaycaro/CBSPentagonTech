@@ -7,6 +7,9 @@ import adminDashboardRoutes from "./admin/admin.dashboard/admin.dashboard.routes
 import adminStudentRoutes from "./admin/admin.student/admin.student.routes";
 import adminFeedbackRoutes from "./admin/admin.feedback/admin.feedback.routes";
 import adminBookingRoutes from "./admin/admin.booking/admin.booking.routes";
+import facultyAppointmentRoutes from "./faculty/faculty.appointment/faculty.appointment.routes";
+import facultyFeedbackRoutes from "./faculty/faculty.feedback/faculty.feedback.routes";
+import facultyProfileRoutes from "./faculty/faculty.profile/faculty.profile.routes";
 import cors from "@fastify/cors";
 import fastifyStatic from "@fastify/static";
 import path from "path";
@@ -33,6 +36,9 @@ fastify.register(adminFeedbackRoutes, { prefix: "/admin" });
 fastify.register(adminStudentRoutes, { prefix: "/admin" });
 fastify.register(adminFacultyRoutes, { prefix: "/admin" });
 fastify.register(adminDashboardRoutes, { prefix: "/admin" });
+fastify.register(facultyAppointmentRoutes, { prefix: "/faculty" });
+fastify.register(facultyFeedbackRoutes, { prefix: "/faculty" });
+fastify.register(facultyProfileRoutes, { prefix: "/faculty" });
 fastify.register(authRoutes, { prefix: "/auth" });
 
 fastify.setNotFoundHandler((_req, reply) => {
