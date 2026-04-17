@@ -2,8 +2,8 @@
 import Fastify from "fastify";
 import db from "./db";
 import authRoutes from "./auth/auth.routes";
-import adminFacultyRoutes from "./admin/admin.faculty/admin.faculty.routes";
-import adminDashboardRoutes from "./admin/admin.dashboard/admin.dashboard.routes";
+import adminFacultyRoutes from "./admin/admin.faculty/admin.faculty.routes"
+import adminDashboardRoutes from "./admin/admin.dashboard/admin.dashboard.routes"
 import adminStudentRoutes from "./admin/admin.student/admin.student.routes";
 import adminFeedbackRoutes from "./admin/admin.feedback/admin.feedback.routes"; 
 import adminBookingRoutes from "./admin/admin.booking/admin.booking.routes";
@@ -11,7 +11,15 @@ import facultyAppointmentRoutes from "./faculty/faculty.appointment/faculty.appo
 import facultyFeedbackRoutes from "./faculty/faculty.feedback/faculty.feedback.routes";
 import facultyProfileRoutes from "./faculty/faculty.profile/faculty.profile.routes";
 import cors from "@fastify/cors";
+import path from "path";
+import fastifyStatic from "@fastify/static";
+
 const fastify = Fastify({ logger: true });
+
+fastify.register(fastifyStatic, {
+  root: path.join(__dirname, '../../cbs-admin-web/dist'), // Path to your React build
+  prefix: '/', 
+});
 
 fastify.get("/health/db", async (_req, reply) => {
   try {
@@ -22,15 +30,17 @@ fastify.get("/health/db", async (_req, reply) => {
   }
 });
 
-// Routes
+// serve static files
+fastify.get('/*', async (req, reply) => {
+  return reply.sendFile('index.html');
+});
 
-//admin routes
+// Routes
 fastify.register(adminBookingRoutes, { prefix: "/admin" });
 fastify.register(adminFeedbackRoutes, { prefix: "/admin" });
 fastify.register(adminStudentRoutes, { prefix: "/admin" });
 fastify.register(adminFacultyRoutes, { prefix: "/admin" });
 fastify.register(adminDashboardRoutes, { prefix: "/admin" });
-//faculty routes
 fastify.register(facultyAppointmentRoutes, { prefix: "/faculty" });
 fastify.register(facultyFeedbackRoutes, { prefix: "/faculty" });
 fastify.register(facultyProfileRoutes, { prefix: "/faculty" });
@@ -42,10 +52,9 @@ async function start() {
       origin: "http://localhost:5173",
       credentials: true,
     });
+
     await db.raw("SELECT 1");
     fastify.log.info(" Database connected");
-
-    
 
     await fastify.listen({ port: 3000, host: "0.0.0.0" });
   } catch (err) {
