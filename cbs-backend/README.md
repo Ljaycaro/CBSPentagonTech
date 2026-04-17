@@ -1,4 +1,6 @@
-# CBS Backend
+# CBS Backend API Reference
+
+Frontend-oriented API reference for the React team.
 
 ## Setup
 
@@ -9,50 +11,330 @@ npm run migrate:latest
 npm run seed
 ```
 
-## API cURL Commands
-
-Set base URL:
+## Base URL
 
 ```bash
 export BASE_URL="http://localhost:3000"
+export TOKEN="PASTE_TOKEN_HERE"
 ```
 
-### Health
+## Common Rules
+
+Protected routes require:
+
+```http
+Authorization: Bearer <token>
+```
+
+Common query params:
+
+- `page`
+- `limit`
+- `search`
+- `month` as `YYYY-MM`
+- `date` as `YYYY-MM-DD`
+
+Typical error response:
+
+```json
+{
+  "error": "Error message here"
+}
+```
+
+## Health
+
+### GET `/health/db`
+
+Checks database connectivity.
 
 ```bash
 curl -i "$BASE_URL/health/db"
 ```
 
-### Auth
+## Shared Auth Routes
+
+These routes are shared by admin, faculty, and later student apps.
+
+### POST `/auth/login`
+
+Login using username or email.
+
+Body:
+
+```json
+{
+  "identifier": "admin@example.com",
+  "password": "your_password"
+}
+```
 
 ```bash
-# Login
 curl -i -X POST "$BASE_URL/auth/login" \
   -H "Content-Type: application/json" \
   -d '{"identifier":"admin@example.com","password":"your_password"}'
 ```
 
-```bash
-# Save token from login response
-export TOKEN="PASTE_TOKEN_HERE"
+### POST `/auth/forgot-password`
+
+Body:
+
+```json
+{
+  "identifier": "admin@example.com"
+}
 ```
 
 ```bash
-# Forgot password (public)
 curl -i -X POST "$BASE_URL/auth/forgot-password" \
   -H "Content-Type: application/json" \
   -d '{"identifier":"admin@example.com"}'
 ```
 
+### POST `/auth/reset-password`
+
+Body:
+
+```json
+{
+  "token": "PASTE_RESET_TOKEN",
+  "new_password": "newStrongPass123"
+}
+```
+
 ```bash
-# Reset password (public)
 curl -i -X POST "$BASE_URL/auth/reset-password" \
   -H "Content-Type: application/json" \
   -d '{"token":"PASTE_RESET_TOKEN","new_password":"newStrongPass123"}'
 ```
 
+### POST `/auth/change-password`
+
+Body:
+
+```json
+{
+  "old_password": "old_pass",
+  "new_password": "new_pass"
+}
+```
+
 ```bash
-# Register student (requires admin:users:provision)
+curl -i -X POST "$BASE_URL/auth/change-password" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"old_password":"old_pass","new_password":"new_pass"}'
+```
+
+### POST `/auth/get-user-info`
+
+Returns the logged-in user based on the token.
+
+```bash
+curl -i -X POST "$BASE_URL/auth/get-user-info" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### POST `/auth/logout`
+
+Logs out the current session.
+
+```bash
+curl -i -X POST "$BASE_URL/auth/logout" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### POST `/auth/logout-all`
+
+Logs out all sessions of the current user.
+
+```bash
+curl -i -X POST "$BASE_URL/auth/logout-all" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+## Admin Routes
+
+Base prefix:
+
+```txt
+/admin
+```
+
+### Admin Dashboard
+
+#### GET `/admin/dashboard`
+
+Query:
+
+- `month`
+
+```bash
+curl -i "$BASE_URL/admin/dashboard?month=2026-03" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Admin Bookings
+
+#### GET `/admin/bookings`
+
+Query:
+
+- `page`
+- `limit`
+- `search`
+- `status`
+- `priority`
+- `sort`
+- `date`
+- `month`
+
+```bash
+curl -i "$BASE_URL/admin/bookings?page=1&limit=20&search=&status=pending&priority=high&sort=latest&date=2026-03-04&month=2026-03" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### PATCH `/admin/bookings/:appointment_id/status`
+
+Body:
+
+```json
+{
+  "status": "confirmed",
+  "notes": "Approved by admin"
+}
+```
+
+```bash
+curl -i -X PATCH "$BASE_URL/admin/bookings/APPOINTMENT_ID_HERE/status" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"status":"confirmed","notes":"Approved by admin"}'
+```
+
+### Admin Feedback
+
+#### GET `/admin/feedbacks`
+
+Query:
+
+- `page`
+- `limit`
+- `search`
+- `range`
+
+```bash
+curl -i "$BASE_URL/admin/feedbacks?range=week&search=&page=1&limit=12" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### PATCH `/admin/feedbacks/:feedback_id/visibility`
+
+Body:
+
+```json
+{
+  "is_visible": true
+}
+```
+
+```bash
+curl -i -X PATCH "$BASE_URL/admin/feedbacks/FEEDBACK_ID_HERE/visibility" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"is_visible":true}'
+```
+
+### Admin Students
+
+#### GET `/admin/students`
+
+Query:
+
+- `page`
+- `limit`
+- `search`
+- `sort`
+
+```bash
+curl -i "$BASE_URL/admin/students?page=1&limit=20&search=&sort=latest" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### GET `/admin/students/:student_id/overview`
+
+Query:
+
+- `month`
+
+```bash
+curl -i "$BASE_URL/admin/students/STUDENT_ID_HERE/overview?month=2026-03" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Admin Faculty
+
+#### GET `/admin/faculty`
+
+Query:
+
+- `page`
+- `limit`
+- `search`
+
+```bash
+curl -i "$BASE_URL/admin/faculty?page=1&limit=20&search=" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### GET `/admin/faculty/:faculty_id/overview`
+
+Query:
+
+- `month`
+
+```bash
+curl -i "$BASE_URL/admin/faculty/FACULTY_ID_HERE/overview?month=2026-03" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### DELETE `/admin/faculty/:faculty_id`
+
+Body:
+
+```json
+{
+  "confirm": true
+}
+```
+
+```bash
+curl -i -X DELETE "$BASE_URL/admin/faculty/FACULTY_ID_HERE" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"confirm":true}'
+```
+
+### Admin Provisioning Routes
+
+These are under `/auth` but are used by the admin app.
+
+#### POST `/auth/register/student`
+
+Body:
+
+```json
+{
+  "school_id": "202600001",
+  "first_name": "Juan",
+  "last_name": "Dela Cruz",
+  "email": "juan.dela.cruz@example.com",
+  "course_id": "COURSE_ID_HERE",
+  "year_level": 2
+}
+```
+
+```bash
 curl -i -X POST "$BASE_URL/auth/register/student" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
@@ -66,8 +348,21 @@ curl -i -X POST "$BASE_URL/auth/register/student" \
   }'
 ```
 
+#### POST `/auth/register/faculty`
+
+Body:
+
+```json
+{
+  "school_id": "202600002",
+  "first_name": "Maria",
+  "last_name": "Santos",
+  "email": "maria.santos@example.com",
+  "department_id": "DEPT_ID_HERE"
+}
+```
+
 ```bash
-# Register faculty (requires admin:users:provision)
 curl -i -X POST "$BASE_URL/auth/register/faculty" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
@@ -80,104 +375,254 @@ curl -i -X POST "$BASE_URL/auth/register/faculty" \
   }'
 ```
 
+## Faculty Routes
+
+Base prefix:
+
+```txt
+/faculty
+```
+
+### Faculty Profile
+
+#### GET `/faculty/profile`
+
+Returns the logged-in faculty profile, attributes, and counters.
+
 ```bash
-# Change password (auth required)
-curl -i -X POST "$BASE_URL/auth/change-password" \
+curl -i "$BASE_URL/faculty/profile" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Faculty Appointments
+
+#### GET `/faculty/appointments/pending`
+
+Query:
+
+- `page`
+- `limit`
+- `search`
+
+```bash
+curl -i "$BASE_URL/faculty/appointments/pending?page=1&limit=20&search=" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### GET `/faculty/appointments/upcoming`
+
+Query:
+
+- `page`
+- `limit`
+- `search`
+
+```bash
+curl -i "$BASE_URL/faculty/appointments/upcoming?page=1&limit=20&search=" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### GET `/faculty/appointments/history`
+
+Query:
+
+- `page`
+- `limit`
+- `search`
+- `status`
+- `date`
+
+Notes:
+
+- This is the appointment history of the logged-in teacher only.
+- Includes `has_feedback`, `feedback_id`, `feedback_detail_url`, and `can_leave_feedback`.
+
+```bash
+curl -i "$BASE_URL/faculty/appointments/history?page=1&limit=20&search=" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### GET `/faculty/appointments/calendar`
+
+Query:
+
+- `month`
+- `date`
+- `status`
+
+```bash
+curl -i "$BASE_URL/faculty/appointments/calendar?month=2026-04&date=2026-04-17" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### GET `/faculty/appointments/:appointment_id`
+
+Returns one appointment detail record.
+
+```bash
+curl -i "$BASE_URL/faculty/appointments/APPOINTMENT_ID_HERE" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### PATCH `/faculty/appointments/:appointment_id/status`
+
+Accept example:
+
+```bash
+curl -i -X PATCH "$BASE_URL/faculty/appointments/APPOINTMENT_ID_HERE/status" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"old_password":"old_pass","new_password":"new_pass"}'
+  -d '{"action":"accept","notes":"See you at the scheduled time."}'
 ```
 
-```bash
-# Get logged-in user info (auth required)
-curl -i -X POST "$BASE_URL/auth/get-user-info" \
-  -H "Authorization: Bearer $TOKEN"
-```
+Reject example:
 
 ```bash
-# Logout current token (auth required)
-curl -i -X POST "$BASE_URL/auth/logout" \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-```bash
-# Logout all sessions (auth required)
-curl -i -X POST "$BASE_URL/auth/logout-all" \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-### Admin Bookings
-
-```bash
-# List bookings (requires admin:bookings:view)
-curl -i "$BASE_URL/admin/bookings?page=1&limit=20&search=&status=pending&priority=high&sort=latest&date=2026-03-04&month=2026-03" \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-```bash
-# Update booking status (requires admin:bookings:manage)
-curl -i -X PATCH "$BASE_URL/admin/bookings/APPOINTMENT_ID_HERE/status" \
+curl -i -X PATCH "$BASE_URL/faculty/appointments/APPOINTMENT_ID_HERE/status" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"status":"confirmed","notes":"Approved by admin"}'
+  -d '{"action":"reject","notes":"Please reschedule for another available slot."}'
 ```
 
-### Admin Feedback
+#### PATCH `/faculty/appointments/:appointment_id/priority`
 
-```bash
-# List feedbacks (requires admin:feedback:view)
-curl -i "$BASE_URL/admin/feedbacks?range=week&search=&page=1&limit=12" \
-  -H "Authorization: Bearer $TOKEN"
+Body:
+
+```json
+{
+  "priority": "high"
+}
 ```
 
+Allowed values:
+
+- `low`
+- `medium`
+- `high`
+
+Default stored priority:
+
+- `medium`
+
 ```bash
-# Set feedback visibility (requires admin:feedback:manage)
-curl -i -X PATCH "$BASE_URL/admin/feedbacks/FEEDBACK_ID_HERE/visibility" \
+curl -i -X PATCH "$BASE_URL/faculty/appointments/APPOINTMENT_ID_HERE/priority" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"is_visible":true}'
+  -d '{"priority":"high"}'
 ```
 
-### Admin Students
+### Faculty Feedback
 
-```bash
-# List students (requires admin:students:view)
-curl -i "$BASE_URL/admin/students?page=1&limit=20&search=&sort=latest" \
-  -H "Authorization: Bearer $TOKEN"
+#### POST `/faculty/appointments/:appointment_id/feedbacks`
+
+Body:
+
+```json
+{
+  "feedback_text": "I hope you now fully grasp the topic. We will have a follow up next meeting.",
+  "confirm": true
+}
 ```
 
-```bash
-# Student overview (requires admin:students:detail)
-curl -i "$BASE_URL/admin/students/STUDENT_ID_HERE/overview?month=2026-03" \
-  -H "Authorization: Bearer $TOKEN"
-```
+Notes:
 
-### Admin Faculty
-
-```bash
-# List faculty (requires admin:faculty:view)
-curl -i "$BASE_URL/admin/faculty?page=1&limit=20&search=" \
-  -H "Authorization: Bearer $TOKEN"
-```
+- Requires `confirm: true`
+- Only allowed for the assigned faculty
+- Only allowed for completed or finished appointments
+- Only one faculty-to-student feedback per appointment
 
 ```bash
-# Faculty overview (requires admin:faculty:bookings:view)
-curl -i "$BASE_URL/admin/faculty/FACULTY_ID_HERE/overview?month=2026-03" \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-```bash
-# Remove faculty (requires admin:users:remove)
-curl -i -X DELETE "$BASE_URL/admin/faculty/FACULTY_ID_HERE" \
+curl -i -X POST "$BASE_URL/faculty/appointments/APPOINTMENT_ID_HERE/feedbacks" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"confirm":true}'
+  -d '{"feedback_text":"I hope you now fully grasp the topic. We will have a follow up next meeting.","confirm":true}'
 ```
 
-### Admin Dashboard
+#### GET `/faculty/feedbacks`
+
+Query:
+
+- `direction=all|sent|received`
+- `page`
+- `limit`
+- `search`
+- `date`
+- `time`
+- `department_id`
+
+Notes:
+
+- `department_id` can only be used when the actor also has the `system_admin` role.
 
 ```bash
-# Dashboard (requires admin:dashboard:view)
-curl -i "$BASE_URL/admin/dashboard?month=2026-03" \
+curl -i "$BASE_URL/faculty/feedbacks?direction=all&page=1&limit=20&date=2026-04-17&time=10:30&search=Louis" \
   -H "Authorization: Bearer $TOKEN"
 ```
+
+#### GET `/faculty/feedbacks/received`
+
+Query:
+
+- `page`
+- `limit`
+- `search`
+- `date`
+- `time`
+- `department_id`
+
+```bash
+curl -i "$BASE_URL/faculty/feedbacks/received?page=1&limit=20&search=Louis" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+#### GET `/faculty/feedbacks/:feedback_id`
+
+Returns one feedback detail record.
+
+```bash
+curl -i "$BASE_URL/faculty/feedbacks/FEEDBACK_ID_HERE" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+System admin department filter example:
+
+```bash
+curl -i "$BASE_URL/faculty/feedbacks?direction=all&department_id=DEPARTMENT_ID_HERE" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+## Student Routes
+
+Base prefix planned for later:
+
+```txt
+/student
+```
+
+Current status:
+
+- No dedicated student route module is registered yet.
+- Student logic currently appears mostly in shared auth/provisioning and admin management routes.
+
+Recommended future sections:
+
+- Student profile
+- Student appointments
+- Student booking
+- Student feedback
+- Student dashboard
+
+## Frontend Notes
+
+Suggested API client split:
+
+- `authApi.ts`
+- `adminApi.ts`
+- `facultyApi.ts`
+- `studentApi.ts`
+
+Suggested app usage:
+
+- Admin screens use `/admin/*` plus shared `/auth/*`
+- Faculty screens use `/faculty/*` plus shared `/auth/*`
+- Student screens should later use `/student/*` plus shared `/auth/*`
