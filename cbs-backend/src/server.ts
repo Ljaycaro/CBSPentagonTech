@@ -16,25 +16,6 @@ import fastifyStatic from "@fastify/static";
 
 const fastify = Fastify({ logger: true });
 
-fastify.register(fastifyStatic, {
-  root: path.join(__dirname, '../../cbs-admin-web/dist'), // Path to your React build
-  prefix: '/', 
-});
-
-fastify.get("/health/db", async (_req, reply) => {
-  try {
-    await db.raw("SELECT 1");
-    return reply.send({ ok: true, db: "connected" });
-  } catch (e: any) {
-    return reply.status(500).send({ ok: false, db: "down", error: e.message });
-  }
-});
-
-// serve static files
-fastify.get('/', async (req, reply) => {
-  return reply.sendFile('index.html');
-});
-
 // Routes
 fastify.register(adminBookingRoutes, { prefix: "/admin" });
 fastify.register(adminFeedbackRoutes, { prefix: "/admin" });
@@ -51,6 +32,26 @@ async function start() {
     await fastify.register(cors, {
       origin: "http://localhost:5173",
       credentials: true,
+    });
+
+    fastify.register(fastifyStatic, {
+      root: path.join(__dirname, '../../cbs-admin-web/dist'), // Path to your React build
+      prefix: '/', 
+      wildcard: false, // Disable wildcard to serve index.html for all routes
+    });
+
+    fastify.get("/health/db", async (_req, reply) => {
+      try {
+        await db.raw("SELECT 1");
+        return reply.send({ ok: true, db: "connected" });
+      } catch (e: any) {
+        return reply.status(500).send({ ok: false, db: "down", error: e.message });
+      }
+    });
+
+    // serve static files
+    fastify.setNotFoundHandler((req, reply) => {
+      return reply.sendFile('index.html');
     });
 
     await db.raw("SELECT 1");
