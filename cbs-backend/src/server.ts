@@ -11,7 +11,15 @@ import facultyAppointmentRoutes from "./faculty/faculty.appointment/faculty.appo
 import facultyFeedbackRoutes from "./faculty/faculty.feedback/faculty.feedback.routes";
 import facultyProfileRoutes from "./faculty/faculty.profile/faculty.profile.routes";
 import cors from "@fastify/cors";
+import path from "path";
+import fastifyStatic from "@fastify/static";
+
 const fastify = Fastify({ logger: true });
+
+fastify.register(fastifyStatic, {
+  root: path.join(__dirname, '../../cbs-admin-web/dist'), // Path to your React build
+  prefix: '/', 
+});
 
 fastify.get("/health/db", async (_req, reply) => {
   try {
@@ -20,6 +28,11 @@ fastify.get("/health/db", async (_req, reply) => {
   } catch (e: any) {
     return reply.status(500).send({ ok: false, db: "down", error: e.message });
   }
+});
+
+// serve static files
+fastify.get('/', async (req, reply) => {
+  return reply.sendFile('index.html');
 });
 
 // Routes
@@ -39,7 +52,7 @@ async function start() {
       origin: "http://localhost:5173",
       credentials: true,
     });
-    
+
     await db.raw("SELECT 1");
     fastify.log.info(" Database connected");
 
