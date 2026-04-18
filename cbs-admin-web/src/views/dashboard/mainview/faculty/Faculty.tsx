@@ -1,21 +1,26 @@
-import { useEffect, useState, useMemo } from "react";
-import { SummaryCard } from "../../../components/cards/SummaryCard";
-import { GridContainer } from "../../../components/grid/GridContainer";
-import { Button } from "../../../components/buttons/Button";
-import { SearchBar } from "../../../components/SearchBar";
-import { ProfileCard } from "../../../components/cards/ProfileCard";
-import { BookingTable } from "../../../components/table/Table";
-import { useFetchFaculty } from "../../../hooks/api/useFetchFaculty";
+import { useEffect, useState, useMemo, useContext } from "react";
+import { SummaryCard } from "../../../../components/cards/SummaryCard";
+import { GridContainer } from "../../../../components/grid/GridContainer";
+import { Button } from "../../../../components/buttons/Button";
+import { SearchBar } from "../../../../components/SearchBar";
+import { ProfileCard } from "../../../../components/cards/ProfileCard";
+import { BookingTable } from "../../../../components/table/Table";
+import { useFetchFaculty } from "../../../../hooks/api/useFetchFaculty";
 import { CircularProgress, Box } from "@mui/material";
+import { MainViewContext } from "../../Dashboard";
+import { FacultyMember } from "./FacultyMember";
 
 export const Faculty = () => {
     const [searchRegEx, setSearchRegEx] = useState('');
-    const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>('list');
+    const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>(localStorage.getItem('facultyDisplay') === 'grid' ? 'grid' : 'list');
     
     // Use the new hook properties
     const { fetch, facultyMembers, headers, loading } = useFetchFaculty();
 
+    const mainViewContext = useContext(MainViewContext);
+
     const toggleDisplayItem = () => {
+        localStorage.setItem('facultyDisplay', displayItemAs === 'list' ? 'grid' : 'list');
         setDisplayItemAs(prev => prev === 'list' ? 'grid' : 'list');
     }
 
@@ -24,8 +29,17 @@ export const Faculty = () => {
         fetch(1);
     }, []); // Run once on mount
 
+
+
     // Filter data based on search input
     const filteredData = useMemo(() => {
+
+        facultyMembers.forEach(f => {
+            f.onClick = () => {
+                mainViewContext.setMainView(<FacultyMember faculty_id={f.faculty_id} />);
+            }
+        });
+        
         if (!searchRegEx) return facultyMembers;
         
         try {
@@ -75,6 +89,7 @@ export const Faculty = () => {
                         {displayItemAs === 'grid' ? (
                             filteredData?.map((entry) => (
                                 <ProfileCard 
+                                    faculty_id={entry.faculty_id}
                                     key={entry.faculty_id} 
                                     name={entry.name} 
                                     description={`${entry.department_abbrev} - ${entry.department_name}`} 

@@ -7,7 +7,8 @@ interface ButtonProp {
     height? : string,
     children? : React.ReactNode,
     bgColor? : string,
-    fgColor? : string
+    fgColor? : string,
+    onClick? : () => void
 }
 
 export const Button = {
@@ -37,18 +38,18 @@ export const Button = {
         const [onHover, setOnHover] = useState(false);
 
         return (
-            <button onMouseEnter={ ()=>{setOnHover(true)}} onMouseLeave={()=>{setOnHover(false)}} style={{...Button.buttonLayout(bgColor, fgColor), ...(onHover ? highlight : {})}}>{props.children}</button>
+            <button onClick={props.onClick} onMouseEnter={ ()=>{setOnHover(true)}} onMouseLeave={()=>{setOnHover(false)}} style={{...Button.buttonLayout(bgColor, fgColor), ...(onHover ? highlight : {})}}>{props.children}</button>
         )
     },
     Blue : (props : ButtonProp) => {
-        return <Button.Classic bgColor={'#4379EE'} >{props.children}</Button.Classic>
+        return <Button.Classic onClick={props.onClick} bgColor={'#4379EE'} >{props.children}</Button.Classic>
     },
 
     Red : (props : ButtonProp) => {
-        return <Button.Classic bgColor={'#ee4343ff'} >{props.children}</Button.Classic>
+        return <Button.Classic onClick={props.onClick} bgColor={'#ee4343ff'} >{props.children}</Button.Classic>
     },
 
     Details : (props : ButtonProp) => {
-        return <Button.Classic bgColor={'#E2EAF8'} fgColor={'#202224'}>{props.children}</Button.Classic>
+        return <Button.Classic onClick={props.onClick} bgColor={'#E2EAF8'} fgColor={'#202224'}>{props.children}</Button.Classic>
     }
 }

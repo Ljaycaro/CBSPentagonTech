@@ -2,14 +2,20 @@ import { Button } from "../buttons/Button";
 import { SummaryCard } from "./SummaryCard";
 
 import person from './../../assets/person.png';
+import { MainViewContext } from "../../views/dashboard/Dashboard";
+import { useContext } from "react";
+import { FacultyMember } from "../../views/dashboard/mainview/faculty/FacultyMember";
 
 export interface ProfileCardProp {
     name : string
     description : string
-
+    faculty_id : string
 }
 
 export const ProfileCard = (props : ProfileCardProp) => {
+
+    const mainViewContext = useContext(MainViewContext);
+
     return (
         <>
             <SummaryCard className="p-3">
@@ -17,7 +23,7 @@ export const ProfileCard = (props : ProfileCardProp) => {
                 <h6 className="m-0 mt-3 mb-2" style={{fontWeight: '700'}}>{props.name}</h6>
                 <p  className="m-0" style={{fontWeight: '500', color: 'var(--primary-color)'}}>{props.description}</p>
                 <div className="my-4"></div>
-                <Button.Details>Check Details</Button.Details>
+                <Button.Details onClick={()=>{mainViewContext.setMainView(<FacultyMember faculty_id={props.faculty_id}/>)}}>Check Details</Button.Details>
             </SummaryCard>
         </>
     );

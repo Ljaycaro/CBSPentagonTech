@@ -4,6 +4,8 @@ export interface BookingTransactionDTO{
   student_name: string;
   student_photo: string | null;
   student_id: string;
+  student_first_name: string;
+  student_last_name: string;
   
 
 

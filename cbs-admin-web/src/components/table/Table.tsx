@@ -162,6 +162,15 @@ export const BookingTable = (props: BookingTableProps) => {
               style={{
                 borderBottom: `${rowIndex < props.data.length - 1 ? "0.5px solid var(--light-gray-color)" : "none"}`,
               }}
+              
+              onClick={()=>{
+                
+                if (typeof e.onClick === "function") {
+                  e.onClick();
+                }
+              
+              }}
+            
             >
               {content}
             </div>
