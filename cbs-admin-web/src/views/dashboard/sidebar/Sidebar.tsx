@@ -5,7 +5,7 @@ import { SidebarNavItem } from './SidebarNavItem'
 import stylesheet from './Sidebar.module.css'
 import { MainViewContext, SidebarOpenContext } from "../Dashboard";
 import { Analytics } from "../mainview/Analytics";
-import { Faculty } from "../mainview/Faculty";
+import { Faculty } from "../mainview/faculty/Faculty";
 import pentagon from "./../../../assets/pentagon.png";
 import { Student } from "../mainview/Students";
 import { Feedbacks } from "../mainview/Feedbacks";
