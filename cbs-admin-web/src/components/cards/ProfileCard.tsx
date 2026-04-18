@@ -9,7 +9,7 @@ import { FacultyMember } from "../../views/dashboard/mainview/faculty/FacultyMem
 export interface ProfileCardProp {
     name : string
     description : string
-    faculty_id : string
+    faculty_id? : string
 }
 
 export const ProfileCard = (props : ProfileCardProp) => {
@@ -23,7 +23,7 @@ export const ProfileCard = (props : ProfileCardProp) => {
                 <h6 className="m-0 mt-3 mb-2" style={{fontWeight: '700'}}>{props.name}</h6>
                 <p  className="m-0" style={{fontWeight: '500', color: 'var(--primary-color)'}}>{props.description}</p>
                 <div className="my-4"></div>
-                <Button.Details onClick={()=>{mainViewContext.setMainView(<FacultyMember faculty_id={props.faculty_id}/>)}}>Check Details</Button.Details>
+                <Button.Details onClick={()=>{if(!!props.faculty_id) mainViewContext.setMainView(<FacultyMember faculty_id={props.faculty_id}/>)}}>Check Details</Button.Details>
             </SummaryCard>
         </>
     );
