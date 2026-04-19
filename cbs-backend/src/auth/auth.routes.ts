@@ -13,7 +13,7 @@ export default async function authRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: RegisterStudentDTO }>(
     "/register/student",
     { preHandler: [requireAuth, requirePermission("admin:users:provision")] },
-    AuthController.regiterStudent
+    AuthController.registerStudent
   );
 
   fastify.post<{ Body: RegisterFacultyDTO }>(
@@ -44,5 +44,13 @@ export default async function authRoutes(fastify: FastifyInstance) {
     "/get-user-info",
     { preHandler: [requireAuth] },
     AuthController.getLoggedInUserInfo
-  )
+  );
+
+  fastify.get(
+    "/get-user-type",
+    {
+      preHandler: [requireAuth],
+    },
+    AuthController.getUserType
+  );
 }

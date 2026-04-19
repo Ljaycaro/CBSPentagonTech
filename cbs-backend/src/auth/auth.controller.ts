@@ -14,7 +14,7 @@ export async function login(
   }
 }
 
-export async function regiterStudent(
+export async function registerStudent(
   req: FastifyRequest<{ Body: RegisterStudentDTO }>,
   reply: FastifyReply
 ) {
@@ -146,3 +146,33 @@ export async function getLoggedInUserInfo(
     return reply.status(400).send({ error: err.message });
   }
 }
+
+/**
+ * 
+ * @param req 
+ * @param reply 
+ * @returns { user: { user_id, email, name }, role: "student" | "faculty" | "system_admin" | "faculty_admin" }
+ */
+
+export async function getUserType(
+  req: FastifyRequest,
+  reply: FastifyReply
+) {
+  try {
+    const user = (req as any).user;
+    
+    if (!user) {
+      return reply.status(401).send({ error: "Unauthorized" });
+    }
+
+    const role = await AuthService.getUserType(user.user_id);
+
+    return reply.send({
+      user,
+      role
+    });
+  } catch (err: any) {
+    return reply.status(400).send({ error: err.message });
+  }
+}
+
