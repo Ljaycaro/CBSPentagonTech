@@ -1,5 +1,6 @@
 import db from "../../db";
 import { v4 as uuidv4 } from "uuid";
+import { createNotification } from "../../notification/notification.services";
 
 const NON_BLOCKING_STATUSES = ["rejected", "cancelled"];
 const UPCOMING_STATUSES = ["pending", "accepted", "confirmed", "rescheduled", "in_progress"];
@@ -614,6 +615,14 @@ export async function bookAppointment(
     priority: "medium",
     created_at: new Date(),
     updated_at: new Date(),
+  });
+
+  // notify faculty about the new appointment 
+  createNotification({
+    affected_user: faculty.user_id,
+    actor_id: actorStudent.user_id,
+    message: `You have a new appointment scheduled for ${date} from ${time_start} to ${time_end}.`,
+    notification_type: "booking"
   });
 
   return {
