@@ -5,7 +5,6 @@ const DAY_MAP: Record<string, number> = {
   Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6,
 };
 
-const STATUSES = ["pending", "accepted", "rejected", "completed", "cancelled"];
 const TOPICS = ["Consultation", "Grades", "Guidance", "Project Advice", "Personal Concern", "Thesis Defense", "Internship"];
 const PRIORITIES = ["low", "medium", "medium", "medium", "high"];
 
@@ -29,7 +28,6 @@ const FACULTY_NOTES = [
   null,
 ];
 
-// Helper functions (same as yours with slight refinements)
 const toISODate = (d: Date) => d.toISOString().slice(0, 10);
 const parseTime = (t: string) => {
   const [hh, mm] = t.split(":").map((x) => parseInt(x, 10));
@@ -50,21 +48,29 @@ async function chunkInsert(knex: Knex, table: string, rows: any[], chunkSize = 5
 
 export async function seed(knex: Knex): Promise<void> {
   const now = new Date();
+  
+  // 1. Fetch dependencies
   const students = await knex("tb_student").select("student_id");
-  if (!students.length) throw new Error("No students found.");
-
   const schedules = await knex("tb_available_schedule").select("*");
-  if (!schedules.length) throw new Error("No schedules found.");
+
+  if (!students.length || !schedules.length) {
+    console.warn("Skipping seed: Students or Schedules table empty.");
+    return;
+  }
 
   await knex("tb_appointment").del();
 
   const usedSlots = new Set<string>(); 
-  const studentBusySlots = new Set<string>(); // unique key: student_id|date|time_start
+  const studentBusySlots = new Set<string>(); 
   const rows: any[] = [];
 
-  // Generate data from 7 days ago to 21 days in the future
-  const startOffset = -7;
-  const endOffset = 21;
+  /**
+   * TIMELINE ADJUSTMENT
+   * 6 months back = approx -180 days
+   * 6 months forward = approx +180 days
+   */
+  const startOffset = -180;
+  const endOffset = 180;
   const slotMinutes = 30;
 
   for (const s of schedules as any[]) {
@@ -72,13 +78,14 @@ export async function seed(knex: Knex): Promise<void> {
     if (targetDow === undefined) continue;
 
     for (let offset = startOffset; offset <= endOffset; offset++) {
-      const dateObj = new Date(now);
+      const dateObj = new Date(now.getTime());
       dateObj.setDate(dateObj.getDate() + offset);
 
+      // Only generate if the day of the week matches the faculty availability
       if (dateObj.getDay() !== targetDow) continue;
 
       const dateStr = toISODate(dateObj);
-      const isPast = dateObj < now && dateObj.toDateString() !== now.toDateString();
+      const isPast = dateObj < now;
 
       const startT = parseTime(s.available_time_start);
       const endT = parseTime(s.available_time_end);
@@ -91,8 +98,9 @@ export async function seed(knex: Knex): Promise<void> {
         const tStart = timeStr(curH, curM);
         const tEnd = timeStr(end.h, end.m);
 
-        // 40% chance of a booking to ensure a "full" looking calendar
-        if (Math.random() < 0.40) {
+        // Lowered probability slightly (0.25) because 1 year of data 
+        // at 40% density creates a massive amount of rows.
+        if (Math.random() < 0.25) {
           const facultyKey = `${s.faculty_id}|${dateStr}|${tStart}`;
           const student = pickOne(students);
           const studentKey = `${student.student_id}|${dateStr}|${tStart}`;
@@ -101,13 +109,15 @@ export async function seed(knex: Knex): Promise<void> {
             usedSlots.add(facultyKey);
             studentBusySlots.add(studentKey);
 
-            // Realistic Status Logic
             let status = "pending";
             if (isPast) {
-              status = Math.random() < 0.8 ? "completed" : "rejected";
+              // Past appointments should mostly be completed or rejected/cancelled
+              const pastRand = Math.random();
+              status = pastRand < 0.7 ? "completed" : pastRand < 0.9 ? "rejected" : "cancelled";
             } else {
-              const rand = Math.random();
-              status = rand < 0.5 ? "pending" : rand < 0.8 ? "accepted" : "rejected";
+              // Future appointments: Higher chance of pending or accepted
+              const futureRand = Math.random();
+              status = futureRand < 0.6 ? "pending" : futureRand < 0.9 ? "accepted" : "rejected";
             }
 
             rows.push({
@@ -122,7 +132,8 @@ export async function seed(knex: Knex): Promise<void> {
               reason: pickOne(STUDENT_REASONS),
               notes: status === "completed" ? pickOne(FACULTY_NOTES) : null,
               priority: pickOne(PRIORITIES),
-              created_at: new Date(dateObj.getTime() - 86400000 * 2), // Created 2 days before appt
+              // Created at is set to 3 days before the actual appointment date
+              created_at: new Date(dateObj.getTime() - (86400000 * 3)),
               updated_at: new Date(),
             });
           }
@@ -133,7 +144,7 @@ export async function seed(knex: Knex): Promise<void> {
     }
   }
 
-  // Safety column checks
+  // Column cleaning logic to prevent crashes if migrations vary
   const columns = await knex("tb_appointment").columnInfo();
   const validRows = rows.map(r => {
     const cleanRow: any = { ...r };
@@ -144,6 +155,6 @@ export async function seed(knex: Knex): Promise<void> {
     return cleanRow;
   });
 
-  await chunkInsert(knex, "tb_appointment", validRows, 500);
-  console.log(`Successfully seeded ${validRows.length} unique appointments.`);
+  await chunkInsert(knex, "tb_appointment", validRows, 1000);
+  console.log(`Seeded 1-year timeline: ${validRows.length} appointments.`);
 }
