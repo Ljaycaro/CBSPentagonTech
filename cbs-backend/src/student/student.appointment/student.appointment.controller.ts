@@ -24,7 +24,7 @@ export async function listAppointmentHistory(req: FastifyRequest, reply: Fastify
 export async function listAllAppointmentsByDate(req: FastifyRequest, reply: FastifyReply) {
   try {
     const actor = (req as any).user;
-    const date : string = (req as any).query.date as string;
+    const date : string = (req as any).params.date as string;
     const result = await S.listAllAppointmentsByDate(actor.user_id, date);
     return reply.send(result);
   } catch (e: any) {
