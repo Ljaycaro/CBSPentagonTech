@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { useAjax } from '../useAjax';
-import type { FacultyListDTO, FacultyDTO } from '../../dto/facultyDto';
+import type { FacultyListDTO, FacultyDTO, FacultyInformationDTO } from '../../dto/facultyDto';
 
 export const useFetchFaculty = () => {
     const [facultyMembers, setFacultyMembers] = useState<FacultyDTO[]>([]);
@@ -57,6 +57,23 @@ export const useFetchFaculty = () => {
         }
     }, [ajax, hasMore]);
 
+    const fetchFacultyById = useCallback(async (facultyId: string) => {
+        try {
+            const response = await ajax.get(`admin/faculty/${facultyId}/overview`) as FacultyInformationDTO;
+            response.faculty.name = `${response.faculty.first_name} ${response.faculty.last_name}`;
+
+            response.bookings.forEach(booking => {
+                booking.date_time_locale = new Date(booking.date).toLocaleDateString();
+                booking.faculty_name = response.faculty.name;
+                booking.student_name = `${booking.student_first_name}, ${booking.student_last_name}`;
+            });
+            return response;
+        } catch (err) {
+            console.error(`Error fetching faculty with ID ${facultyId}:`, err);
+            return null;
+        }
+    }, [ajax]);
+
     const headers = [
         { key: 'name', label: 'NAME' },
         { key: 'department_abbrev', label: 'COLLEGE DEPARTMENT' }
@@ -64,6 +81,7 @@ export const useFetchFaculty = () => {
 
     return { 
         fetch, 
+        fetchFacultyById,
         facultyMembers, 
         total, 
         loading, 

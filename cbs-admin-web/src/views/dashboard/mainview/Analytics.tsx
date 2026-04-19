@@ -5,10 +5,19 @@ import { SummaryCard, SummaryCardIcon } from "../../../components/cards/SummaryC
 import { GridContainer } from "../../../components/grid/GridContainer";
 import { BookingTable } from "../../../components/table/Table";
 import { useFetchBookings } from "../../../hooks/api/useFetchBookings";
-import { useFetchStudents } from "../../../hooks/api/useFetchStudents"; // New Hook
-import { useFetchFaculty } from "../../../hooks/api/useFetchFaculty";   // New Hook
+import { useFetchStudents } from "../../../hooks/api/useFetchStudents"; 
+import { useFetchFaculty } from "../../../hooks/api/useFetchFaculty";
 
 type ViewType = 'daily' | 'weekly' | 'monthly';
+
+const getTimeframe = (view: ViewType) => {
+    switch(view) {
+        case 'daily': return 'day';
+        case 'weekly': return 'week';
+        case 'monthly': return 'month';
+        default: return '';
+    }
+};
 
 export const Analytics = () => {
     const [isDataLoaded, setIsDataLoaded] = useState(false);
@@ -17,12 +26,19 @@ export const Analytics = () => {
     // API Hooks
     const { fetch: fetchBooking, headers: bookingHeaders, bookings } = useFetchBookings();
     const { fetch: fetchStudents, students } = useFetchStudents();
-    const { fetch: fetchFaculty, facultyMembers, total: totalFaculty } = useFetchFaculty();
+    
+    // Faculty Hook - Using hasMore to determine if background fetching is active
+    const { 
+        fetch: fetchFaculty, 
+        facultyMembers, 
+        total: totalFaculty, 
+        hasMore: facultyLoading 
+    } = useFetchFaculty();
 
     useEffect(() => {
         const init = async () => {
             try {
-                // Fetching first page for all datasets in parallel
+                // Parallel initial fetch
                 await Promise.all([
                     fetchStudents(1),
                     fetchFaculty(1),
@@ -35,7 +51,7 @@ export const Analytics = () => {
             }
         };
         init();
-    }, [ ]);
+    }, []);
 
     const chartAnalytics = useMemo(() => {
         if (!bookings || bookings.length === 0) return null;
@@ -116,26 +132,31 @@ export const Analytics = () => {
             <SummaryAnalyticCard 
                 title="High Priority Peak" 
                 figure={chartAnalytics?.highPeak ?? 0} 
-                description="Highest volume of High Priority tickets."
+                description={`Highest volume of High Priority tickets for a ${getTimeframe(view)}.`}
                 icon={<SummaryCardIcon.Person seed="students" />} 
+                isLoading={isLoading}
             />
             <SummaryAnalyticCard 
                 title="Forecasted Demand" 
                 figure={Math.round(chartAnalytics?.forecast ?? 0)} 
-                description={`Expected volume for the next ${view}.`}
+                description={`Expected volume for the next ${getTimeframe(view)}.`}
                 icon={<SummaryCardIcon.Person seed="forecast" />} 
+                isLoading={isLoading}
             />
             <SummaryAnalyticCard 
                 title="Student Reach" 
-                figure={students.length} // Real total from hook
+                figure={students.length} 
                 description="Total active student accounts."
                 icon={<SummaryCardIcon.Person seed="red" />} 
+                isLoading={isLoading}
             />
             <SummaryAnalyticCard 
                 title="Faculty Density" 
-                figure={totalFaculty} // Real total from hook
+                figure={totalFaculty} 
                 description="Active faculty members."
                 icon={<SummaryCardIcon.Person seed="faculty" />} 
+                // Displays loader if global mount is pending OR if specific faculty hook is fetching
+                isLoading={isLoading || facultyLoading} 
             />
 
             {/* Left Column: Chart */}
@@ -152,7 +173,7 @@ export const Analytics = () => {
                     </ToggleButtonGroup>
                 </div>
                 
-                <Box sx={{ flexGrow: 1, width: '100%', height: '100%', minHeight: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative', overflow: 'hidden' }}>
+                <Box sx={{ flexGrow: 1, width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                     {isLoading ? <CircularProgress /> : (
                         <LineChart
                             series={chartAnalytics?.series as any}
@@ -182,17 +203,19 @@ export const Analytics = () => {
                             <SummaryCardIcon.Person seed="student_list" fontSize="1.1rem" />
                         </div>
                         <div className="overflow-auto" style={{ maxHeight: '400px' }}>
-                            {students.slice(0, 10).map((student, idx) => (
-                                <div key={student.student_id || idx} className="d-flex align-items-center p-2 border-bottom">
-                                    <div className="bg-light rounded-circle p-2 me-3" style={{ width: '36px', height: '36px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                                        <i className="bi bi-mortarboard text-primary"></i>
-                                    </div>
-                                    <div className="text-truncate">
-                                        <p className="m-0 fw-bold small text-truncate">{student.name}</p>
-                                        <p className="m-0 text-muted tiny" style={{ fontSize: '0.7rem' }}>{student.email}</p>
-                                    </div>
-                                </div>
-                            ))}
+                            {isLoading ? (
+                                <Box className="d-flex justify-content-center p-3"><CircularProgress size={24} /></Box>
+                            ) : (
+                                students.slice(0, 10).map((student, idx) => (
+                                    <DirectoryListItem 
+                                        key={student.student_id || idx}
+                                        icon="bi-mortarboard"
+                                        iconColor="text-primary"
+                                        name={student.name}
+                                        subtext={student.email}
+                                    />
+                                ))
+                            )}
                         </div>
                     </div>
 
@@ -202,37 +225,52 @@ export const Analytics = () => {
                             <SummaryCardIcon.Person seed="faculty_list" fontSize="1.1rem" />
                         </div>
                         <div className="overflow-auto" style={{ maxHeight: '400px' }}>
-                            {facultyMembers.slice(0, 10).map((faculty, idx) => (
-                                <div key={faculty.faculty_id || idx} className="d-flex align-items-center p-2 border-bottom">
-                                    <div className="bg-light rounded-circle p-2 me-3" style={{ width: '36px', height: '36px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                                        <i className="bi bi-briefcase text-success"></i>
-                                    </div>
-                                    <div className="text-truncate">
-                                        <p className="m-0 fw-bold small text-truncate">{faculty.name}</p>
-                                        <p className="m-0 text-muted tiny" style={{ fontSize: '0.7rem' }}>{faculty.department_abbrev}</p>
-                                    </div>
-                                </div>
-                            ))}
+                            {/* Specifically triggers loader when faculty fetch is in progress */}
+                            {(isLoading || facultyLoading) ? (
+                                <Box className="d-flex justify-content-center p-3"><CircularProgress size={24} /></Box>
+                            ) : (
+                                facultyMembers.slice(0, 10).map((faculty, idx) => (
+                                    <DirectoryListItem 
+                                        key={faculty.faculty_id || idx}
+                                        icon="bi-briefcase"
+                                        iconColor="text-success"
+                                        name={faculty.name}
+                                        subtext={faculty.department_abbrev}
+                                    />
+                                ))
+                            )}
                         </div>
                     </div>
                 </div>
             </SummaryCard>
 
-            {/* Left Column Bottom: Table */}
+            {/* Transaction Log */}
             <SummaryCard expandOnHover={false} height="512px" rowStartEnd={['5', '7']} colStartEnd={['1', '4']} className="d-flex flex-column shadow p-3">
                 <h3 className="m-0 text-primary">Live Transaction Log</h3>
-                <BookingTable className="mt-4" header={bookingHeaders} data={bookings ?? []}/>
+                {isLoading ? (
+                    <Box className="d-flex justify-content-center align-items-center flex-grow-1 mt-5"><CircularProgress /></Box>
+                ) : (
+                    <BookingTable className="mt-4" header={bookingHeaders} data={bookings ?? []}/>
+                )}
             </SummaryCard>
         </GridContainer>
     );
 };
 
-const SummaryAnalyticCard = ({ title, figure, description, icon }: any) => (
+/**
+ * Shared Internal Components
+ */
+
+const SummaryAnalyticCard = ({ title, figure, description, icon, isLoading }: any) => (
     <SummaryCard height="190px" className="p-3 d-flex flex-column shadow justify-content-between">
         <div className="d-flex justify-content-between align-items-start">
             <div>
                 <h6 className="text-primary m-0 fw-bold" style={{ fontSize: '0.9rem' }}>{title}</h6>
-                <h1 className="m-0" style={{ fontSize: '2.2rem', fontWeight: 700 }}>{figure.toLocaleString()}</h1>
+                {isLoading ? (
+                    <Box sx={{ mt: 1 }}><CircularProgress size={24} /></Box>
+                ) : (
+                    <h1 className="m-0" style={{ fontSize: '2.2rem', fontWeight: 700 }}>{figure.toLocaleString()}</h1>
+                )}
             </div>
             {icon}
         </div>
@@ -242,4 +280,16 @@ const SummaryAnalyticCard = ({ title, figure, description, icon }: any) => (
             </p>
         </div>
     </SummaryCard>
+);
+
+const DirectoryListItem = ({ icon, iconColor, name, subtext }: any) => (
+    <div className="d-flex align-items-center p-2 border-bottom">
+        <div className="bg-light rounded-circle p-2 me-3" style={{ width: '36px', height: '36px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <i className={`bi ${icon} ${iconColor}`}></i>
+        </div>
+        <div className="text-truncate">
+            <p className="m-0 fw-bold small text-truncate">{name}</p>
+            <p className="m-0 text-muted tiny" style={{ fontSize: '0.7rem' }}>{subtext}</p>
+        </div>
+    </div>
 );
