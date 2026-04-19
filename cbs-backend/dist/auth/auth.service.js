@@ -1,64 +1,18 @@
-"use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o) {
-        ownKeys = Object.getOwnPropertyNames || function (o) {
-            var ar = [];
-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-            return ar;
-        };
-        return ownKeys(o);
-    };
-    return function (mod) {
-        if (mod && mod.__esModule) return mod;
-        var result = {};
-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-        __setModuleDefault(result, mod);
-        return result;
-    };
-})();
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerStudent = registerStudent;
-exports.registerFaculty = registerFaculty;
-exports.login = login;
-exports.forgotPassword = forgotPassword;
-exports.resetForgottenPassword = resetForgottenPassword;
-exports.changePassword = changePassword;
-exports.logout = logout;
-exports.logoutAll = logoutAll;
-const bcrypt_1 = __importDefault(require("bcrypt"));
-const crypto_1 = __importDefault(require("crypto"));
-const uuid_1 = require("uuid");
-const db_1 = __importStar(require("../db"));
+import bcrypt from "bcrypt";
+import crypto from "crypto";
+import { v4 as uuidv4 } from "uuid";
+import db, { tb_auth_token, tb_user } from "../db";
 const TOKEN_EXPIRY_HOURS = 24;
 const SALT_ROUNDS = 10;
 const RESET_TOKEN_EXPIRY_MINUTES = 30;
 function generateTempPassword(length = 12) {
-    return crypto_1.default.randomBytes(18).toString("base64url").slice(0, length);
+    return crypto.randomBytes(18).toString("base64url").slice(0, length);
 }
 function normalizeUsernamePart(s) {
     return s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 function hashResetToken(token) {
-    return crypto_1.default.createHash("sha256").update(token).digest("hex");
+    return crypto.createHash("sha256").update(token).digest("hex");
 }
 async function sendPasswordResetNotification(user, rawToken, expiresAt) {
     const emailWebhookUrl = String(process.env.PASSWORD_RESET_EMAIL_WEBHOOK_URL ?? "").trim();
@@ -177,8 +131,8 @@ async function uniquenessChecks(trx, school_id, email) {
 /**
  * POST /auth/provision/student
  */
-async function registerStudent(action_user_id, data) {
-    return db_1.default.transaction(async (trx) => {
+export async function registerStudent(action_user_id, data) {
+    return db.transaction(async (trx) => {
         const school_id = validateSchoolId(data.school_id);
         const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(trx, action_user_id);
         // Validate required fields
@@ -199,10 +153,10 @@ async function registerStudent(action_user_id, data) {
         if (!group)
             throw new Error("Role not found: student");
         // Create user
-        const user_id = (0, uuid_1.v4)();
+        const user_id = uuidv4();
         const username = await generateUsername(data.first_name, data.last_name, school_id, trx);
         const tempPassword = generateTempPassword();
-        const password_hash = await bcrypt_1.default.hash(tempPassword, SALT_ROUNDS);
+        const password_hash = await bcrypt.hash(tempPassword, SALT_ROUNDS);
         await trx("tb_user").insert({
             user_id,
             school_id,
@@ -225,7 +179,7 @@ async function registerStudent(action_user_id, data) {
         });
         // Create student profile
         await trx("tb_student").insert({
-            student_id: (0, uuid_1.v4)(),
+            student_id: uuidv4(),
             user_id,
             course_id: data.course_id,
             year_level: data.year_level,
@@ -240,8 +194,8 @@ async function registerStudent(action_user_id, data) {
 /**
  * POST /auth/provision/faculty
  */
-async function registerFaculty(action_user_id, data) {
-    return db_1.default.transaction(async (trx) => {
+export async function registerFaculty(action_user_id, data) {
+    return db.transaction(async (trx) => {
         const school_id = validateSchoolId(data.school_id);
         const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(trx, action_user_id);
         // Validate required fields
@@ -258,10 +212,10 @@ async function registerFaculty(action_user_id, data) {
         if (!group)
             throw new Error("Role not found: faculty");
         // Create user
-        const user_id = (0, uuid_1.v4)();
+        const user_id = uuidv4();
         const username = await generateUsername(data.first_name, data.last_name, school_id, trx);
         const tempPassword = generateTempPassword();
-        const password_hash = await bcrypt_1.default.hash(tempPassword, SALT_ROUNDS);
+        const password_hash = await bcrypt.hash(tempPassword, SALT_ROUNDS);
         await trx("tb_user").insert({
             user_id,
             school_id,
@@ -284,7 +238,7 @@ async function registerFaculty(action_user_id, data) {
         });
         // Create faculty profile
         await trx("tb_faculty").insert({
-            faculty_id: (0, uuid_1.v4)(),
+            faculty_id: uuidv4(),
             user_id,
             department_id: data.department_id,
             created_at: new Date(),
@@ -295,8 +249,8 @@ async function registerFaculty(action_user_id, data) {
         };
     });
 }
-async function login(data) {
-    const user = await (0, db_1.tb_user)()
+export async function login(data) {
+    const user = await tb_user()
         .where("username", data.identifier)
         .orWhere("email", data.identifier)
         .first();
@@ -304,13 +258,13 @@ async function login(data) {
         throw new Error("Invalid username/email or password");
     if (user.is_active !== 1)
         throw new Error("User is deactivated");
-    const match = await bcrypt_1.default.compare(data.password, user.password_hash);
+    const match = await bcrypt.compare(data.password, user.password_hash);
     if (!match)
         throw new Error("Invalid username/email or password");
-    const token = crypto_1.default.randomBytes(32).toString("hex");
+    const token = crypto.randomBytes(32).toString("hex");
     const expires_at = new Date(Date.now() + TOKEN_EXPIRY_HOURS * 60 * 60 * 1000);
-    await (0, db_1.tb_auth_token)().insert({
-        auth_token_id: (0, uuid_1.v4)(),
+    await tb_auth_token().insert({
+        auth_token_id: uuidv4(),
         user_id: user.user_id,
         token,
         expires_at,
@@ -323,7 +277,7 @@ async function login(data) {
         must_change_password: user.must_change_password === true,
     };
 }
-async function forgotPassword(data) {
+export async function forgotPassword(data) {
     const identifier = String(data.identifier ?? "").trim();
     if (!identifier)
         throw new Error("identifier is required");
@@ -331,17 +285,17 @@ async function forgotPassword(data) {
         success: true,
         message: "If the account exists, a reset link has been generated.",
     };
-    const user = await (0, db_1.tb_user)()
+    const user = await tb_user()
         .where("username", identifier)
         .orWhere("email", identifier)
         .first();
     if (!user || user.is_active !== 1) {
         return genericResponse;
     }
-    const rawToken = crypto_1.default.randomBytes(32).toString("hex");
+    const rawToken = crypto.randomBytes(32).toString("hex");
     const tokenHash = hashResetToken(rawToken);
     const expires_at = new Date(Date.now() + RESET_TOKEN_EXPIRY_MINUTES * 60 * 1000);
-    await (0, db_1.tb_user)()
+    await tb_user()
         .where({ user_id: user.user_id })
         .update({
         password_reset_token: tokenHash,
@@ -354,7 +308,7 @@ async function forgotPassword(data) {
     await sendPasswordResetNotification(user, rawToken, expires_at);
     return genericResponse;
 }
-async function resetForgottenPassword(data) {
+export async function resetForgottenPassword(data) {
     const token = String(data.token ?? "").trim();
     const newPassword = String(data.new_password ?? "");
     if (!token)
@@ -362,14 +316,14 @@ async function resetForgottenPassword(data) {
     if (newPassword.length < 8)
         throw new Error("new_password must be at least 8 characters");
     const tokenHash = hashResetToken(token);
-    const user = await (0, db_1.tb_user)()
+    const user = await tb_user()
         .where({ password_reset_token: tokenHash })
         .andWhere("password_reset_expires_at", ">", new Date())
         .first();
     if (!user)
         throw new Error("Invalid or expired reset token");
-    const newHash = await bcrypt_1.default.hash(newPassword, SALT_ROUNDS);
-    await db_1.default.transaction(async (trx) => {
+    const newHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+    await db.transaction(async (trx) => {
         await trx("tb_user")
             .where({ user_id: user.user_id })
             .update({
@@ -384,15 +338,15 @@ async function resetForgottenPassword(data) {
     });
     return { success: true, message: "Password reset successful. Please log in again." };
 }
-async function changePassword(data) {
-    const user = await (0, db_1.tb_user)().where({ user_id: data.user_id }).first();
+export async function changePassword(data) {
+    const user = await tb_user().where({ user_id: data.user_id }).first();
     if (!user)
         throw new Error("User not found");
-    const match = await bcrypt_1.default.compare(data.old_password, user.password_hash);
+    const match = await bcrypt.compare(data.old_password, user.password_hash);
     if (!match)
         throw new Error("Password Incorrect");
-    const new_hash = await bcrypt_1.default.hash(data.new_password, SALT_ROUNDS);
-    await (0, db_1.tb_user)().where({ user_id: data.user_id }).update({
+    const new_hash = await bcrypt.hash(data.new_password, SALT_ROUNDS);
+    await tb_user().where({ user_id: data.user_id }).update({
         password_hash: new_hash,
         must_change_password: false,
         password_changed_at: new Date(),
@@ -400,8 +354,8 @@ async function changePassword(data) {
     });
     return { message: "Password changed successfully" };
 }
-async function logout(token) {
-    const deleted = await (0, db_1.default)("tb_auth_token")
+export async function logout(token) {
+    const deleted = await db("tb_auth_token")
         .where({ token })
         .del();
     if (!deleted) {
@@ -409,8 +363,8 @@ async function logout(token) {
     }
     return { success: true, message: "Logged out successfully" };
 }
-async function logoutAll(user_id) {
-    const deleted = await (0, db_1.default)("tb_auth_token")
+export async function logoutAll(user_id) {
+    const deleted = await db("tb_auth_token")
         .where({ user_id })
         .del();
     return {

@@ -1,18 +1,11 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.listStudents = listStudents;
-exports.studentOverview = studentOverview;
-const db_1 = __importDefault(require("../../db"));
+import db from "../../db";
 function parsePage(q) {
     const page = Math.max(1, parseInt(q?.page ?? "1", 10));
     const limit = Math.min(50, Math.max(1, parseInt(q?.limit ?? "20", 10)));
     return { page, limit, offset: (page - 1) * limit };
 }
 async function getActorScope(user_id) {
-    const roles = await (0, db_1.default)("tb_user_group as ug")
+    const roles = await db("tb_user_group as ug")
         .join("tb_group as g", "ug.group_id", "g.group_id")
         .where("ug.user_id", user_id)
         .select("g.name");
@@ -23,19 +16,19 @@ async function getActorScope(user_id) {
         throw new Error("Forbidden");
     let actorDept = null;
     if (!isSystemAdmin && isFacultyAdmin) {
-        const actorFaculty = await (0, db_1.default)("tb_faculty").where({ user_id }).first();
+        const actorFaculty = await db("tb_faculty").where({ user_id }).first();
         if (!actorFaculty)
             throw new Error("Faculty profile not found for faculty admin");
         actorDept = actorFaculty.department_id;
     }
     return { isSystemAdmin, isFacultyAdmin, actorDept };
 }
-async function listStudents(actor, q) {
+export async function listStudents(actor, q) {
     const { page, limit, offset } = parsePage(q);
     const search = String(q?.search ?? "").trim();
     const sort = String(q?.sort ?? "latest").toLowerCase(); // az, za, latest, oldest
     const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
-    const base = (0, db_1.default)("tb_student as s")
+    const base = db("tb_student as s")
         .join("tb_user as u", "s.user_id", "u.user_id")
         .join("tb_course as c", "s.course_id", "c.course_id")
         .join("tb_department as d", "c.department_id", "d.department_id")
@@ -101,10 +94,10 @@ async function listStudents(actor, q) {
 //   }
 //   base.count();
 // }
-async function studentOverview(actor, student_id, month) {
+export async function studentOverview(actor, student_id, month) {
     const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
     // Student profile + joins
-    const student = await (0, db_1.default)("tb_student as s")
+    const student = await db("tb_student as s")
         .join("tb_user as u", "s.user_id", "u.user_id")
         .join("tb_course as c", "s.course_id", "c.course_id")
         .join("tb_department as d", "c.department_id", "d.department_id")
@@ -119,14 +112,14 @@ async function studentOverview(actor, student_id, month) {
             throw new Error("Forbidden");
     }
     // Attributes (gender, age, contact, etc.)
-    const attrs = await (0, db_1.default)("tb_user_attribute")
+    const attrs = await db("tb_user_attribute")
         .where({ user_id: student.user_id })
         .select("attribute_key", "attribute_value");
     const attributes = {};
     for (const a of attrs)
         attributes[a.attribute_key] = a.attribute_value;
     // Bookings for that student (optionally filter by month)
-    const bookingsQ = (0, db_1.default)("tb_appointment as a")
+    const bookingsQ = db("tb_appointment as a")
         .join("tb_faculty as f", "a.faculty_id", "f.faculty_id")
         .join("tb_user as fu", "f.user_id", "fu.user_id")
         .where("a.student_id", student_id)

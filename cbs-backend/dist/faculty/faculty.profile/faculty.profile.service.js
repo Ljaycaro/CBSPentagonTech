@@ -1,12 +1,6 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.getFacultyProfile = getFacultyProfile;
-const db_1 = __importDefault(require("../../db"));
+import db from "../../db";
 async function getActorFaculty(actor_user_id) {
-    const faculty = await (0, db_1.default)("tb_faculty as f")
+    const faculty = await db("tb_faculty as f")
         .join("tb_user as u", "f.user_id", "u.user_id")
         .join("tb_department as d", "f.department_id", "d.department_id")
         .where("f.user_id", actor_user_id)
@@ -16,9 +10,9 @@ async function getActorFaculty(actor_user_id) {
         throw new Error("Faculty profile not found");
     return faculty;
 }
-async function getFacultyProfile(actor_user_id) {
+export async function getFacultyProfile(actor_user_id) {
     const faculty = await getActorFaculty(actor_user_id);
-    const attrs = await (0, db_1.default)("tb_user_attribute")
+    const attrs = await db("tb_user_attribute")
         .where({ user_id: faculty.user_id })
         .select("attribute_key", "attribute_value");
     const attributes = {};
@@ -26,38 +20,38 @@ async function getFacultyProfile(actor_user_id) {
         attributes[attr.attribute_key] = attr.attribute_value;
     }
     const [pendingRow, upcomingRow, historyRow, sentFeedbackRow, receivedFeedbackRow, schedulesRow] = await Promise.all([
-        (0, db_1.default)("tb_appointment")
+        db("tb_appointment")
             .where({ faculty_id: faculty.faculty_id, status: "pending" })
             .count({ total: "*" })
             .first(),
-        (0, db_1.default)("tb_appointment")
+        db("tb_appointment")
             .where({ faculty_id: faculty.faculty_id })
             .whereIn("status", ["accepted", "confirmed"])
             .andWhere((qb) => {
-            qb.where("date", ">", db_1.default.raw("CURDATE()"))
+            qb.where("date", ">", db.raw("CURDATE()"))
                 .orWhere((sameDay) => {
-                sameDay.where("date", db_1.default.raw("CURDATE()")).andWhere("time_start", ">=", db_1.default.raw("CURTIME()"));
+                sameDay.where("date", db.raw("CURDATE()")).andWhere("time_start", ">=", db.raw("CURTIME()"));
             });
         })
             .count({ total: "*" })
             .first(),
-        (0, db_1.default)("tb_appointment")
+        db("tb_appointment")
             .where({ faculty_id: faculty.faculty_id })
             .andWhere((qb) => {
-            qb.where("date", "<", db_1.default.raw("CURDATE()"))
+            qb.where("date", "<", db.raw("CURDATE()"))
                 .orWhereIn("status", ["completed", "finished", "rejected", "cancelled"]);
         })
             .count({ total: "*" })
             .first(),
-        (0, db_1.default)("tb_feedback")
+        db("tb_feedback")
             .where({ sender_id: faculty.user_id })
             .count({ total: "*" })
             .first(),
-        (0, db_1.default)("tb_feedback")
+        db("tb_feedback")
             .where({ receiver_id: faculty.user_id })
             .count({ total: "*" })
             .first(),
-        (0, db_1.default)("tb_available_schedule")
+        db("tb_available_schedule")
             .where({ faculty_id: faculty.faculty_id })
             .count({ total: "*" })
             .first(),

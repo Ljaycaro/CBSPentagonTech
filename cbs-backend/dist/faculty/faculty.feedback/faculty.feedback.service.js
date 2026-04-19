@@ -1,13 +1,5 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.createAppointmentFeedback = createAppointmentFeedback;
-exports.listFacultyFeedbacks = listFacultyFeedbacks;
-exports.getFacultyFeedbackDetail = getFacultyFeedbackDetail;
-const db_1 = __importDefault(require("../../db"));
-const uuid_1 = require("uuid");
+import db from "../../db";
+import { v4 as uuidv4 } from "uuid";
 const FEEDBACK_TARGET_STATUSES = new Set(["completed", "finished"]);
 function parsePage(q) {
     const page = Math.max(1, parseInt(q?.page ?? "1", 10));
@@ -15,13 +7,13 @@ function parsePage(q) {
     return { page, limit, offset: (page - 1) * limit };
 }
 async function getActorScope(actor_user_id) {
-    const roles = await (0, db_1.default)("tb_user_group as ug")
+    const roles = await db("tb_user_group as ug")
         .join("tb_group as g", "ug.group_id", "g.group_id")
         .where("ug.user_id", actor_user_id)
         .select("g.name");
     const roleSet = new Set(roles.map((r) => r.name));
     const isSystemAdmin = roleSet.has("system_admin");
-    const actorFaculty = await (0, db_1.default)("tb_faculty as f")
+    const actorFaculty = await db("tb_faculty as f")
         .join("tb_user as u", "f.user_id", "u.user_id")
         .where("f.user_id", actor_user_id)
         .select("f.faculty_id", "f.department_id", "u.user_id", "u.first_name", "u.last_name")
@@ -63,7 +55,7 @@ function normalizeTime(value) {
     return `${match[1]}:${match[2]}:${String(seconds).padStart(2, "0")}`;
 }
 function baseFeedbackQuery() {
-    return (0, db_1.default)("tb_feedback as f")
+    return db("tb_feedback as f")
         .join("tb_appointment as a", "f.appointment_id", "a.appointment_id")
         .join("tb_faculty as fac", "a.faculty_id", "fac.faculty_id")
         .join("tb_user as fu", "fac.user_id", "fu.user_id")
@@ -103,13 +95,13 @@ function applyFeedbackFilters(base, q, isSystemAdmin) {
 }
 function applyDirectionScope(base, direction, actor_user_id, isSystemAdmin) {
     if (direction === "sent") {
-        base.andWhere("f.sender_id", "=", db_1.default.ref("fu.user_id"));
+        base.andWhere("f.sender_id", "=", db.ref("fu.user_id"));
         if (!isSystemAdmin)
             base.andWhere("f.sender_id", actor_user_id);
         return;
     }
     if (direction === "received") {
-        base.andWhere("f.receiver_id", "=", db_1.default.ref("fu.user_id"));
+        base.andWhere("f.receiver_id", "=", db.ref("fu.user_id"));
         if (!isSystemAdmin)
             base.andWhere("f.receiver_id", actor_user_id);
         return;
@@ -172,7 +164,7 @@ function formatFeedbackRow(row) {
         receiver_name: `${row.receiver_first_name} ${row.receiver_last_name}`,
     };
 }
-async function createAppointmentFeedback(actor_user_id, appointment_id, body) {
+export async function createAppointmentFeedback(actor_user_id, appointment_id, body) {
     const { actorFaculty } = await getActorScope(actor_user_id);
     const feedback_text = String(body.feedback_text ?? "").trim();
     const confirm = Boolean(body.confirm);
@@ -180,7 +172,7 @@ async function createAppointmentFeedback(actor_user_id, appointment_id, body) {
         throw new Error("Confirmation is required before submitting feedback");
     if (!feedback_text)
         throw new Error("feedback_text is required");
-    const appointment = await (0, db_1.default)("tb_appointment as a")
+    const appointment = await db("tb_appointment as a")
         .join("tb_faculty as fac", "a.faculty_id", "fac.faculty_id")
         .join("tb_student as s", "a.student_id", "s.student_id")
         .where("a.appointment_id", appointment_id)
@@ -194,7 +186,7 @@ async function createAppointmentFeedback(actor_user_id, appointment_id, body) {
     if (!FEEDBACK_TARGET_STATUSES.has(String(appointment.status).toLowerCase())) {
         throw new Error("Feedback can only be submitted for completed appointments");
     }
-    const existing = await (0, db_1.default)("tb_feedback")
+    const existing = await db("tb_feedback")
         .where({
         appointment_id,
         sender_id: actor_user_id,
@@ -204,9 +196,9 @@ async function createAppointmentFeedback(actor_user_id, appointment_id, body) {
     if (existing) {
         throw new Error("Feedback already exists for this appointment");
     }
-    const feedback_id = (0, uuid_1.v4)();
+    const feedback_id = uuidv4();
     const today = new Date().toISOString().slice(0, 10);
-    await (0, db_1.default)("tb_feedback").insert({
+    await db("tb_feedback").insert({
         feedback_id,
         appointment_id,
         sender_id: actor_user_id,
@@ -224,7 +216,7 @@ async function createAppointmentFeedback(actor_user_id, appointment_id, body) {
         date_given: today,
     };
 }
-async function listFacultyFeedbacks(actor_user_id, q, forcedDirection) {
+export async function listFacultyFeedbacks(actor_user_id, q, forcedDirection) {
     const { isSystemAdmin } = await getActorScope(actor_user_id);
     const { page, limit, offset } = parsePage(q);
     const direction = forcedDirection ?? normalizeDirection(q?.direction);
@@ -244,7 +236,7 @@ async function listFacultyFeedbacks(actor_user_id, q, forcedDirection) {
         data: rows.map(formatFeedbackRow),
     };
 }
-async function getFacultyFeedbackDetail(actor_user_id, feedback_id) {
+export async function getFacultyFeedbackDetail(actor_user_id, feedback_id) {
     const { isSystemAdmin } = await getActorScope(actor_user_id);
     const base = baseFeedbackQuery().where("f.feedback_id", feedback_id);
     if (!isSystemAdmin) {

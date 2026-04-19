@@ -1,12 +1,6 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.getDashboard = getDashboard;
-const db_1 = __importDefault(require("../../db"));
+import db from "../../db";
 async function getActorContext(actor_user_id) {
-    const roles = await (0, db_1.default)("tb_user_group as ug")
+    const roles = await db("tb_user_group as ug")
         .join("tb_group as g", "ug.group_id", "=", "g.group_id")
         .where("ug.user_id", actor_user_id)
         .select("g.name");
@@ -18,7 +12,7 @@ async function getActorContext(actor_user_id) {
     }
     let actorDept = null;
     if (!isSystemAdmin) {
-        const fac = await (0, db_1.default)("tb_faculty").where({ user_id: actor_user_id }).first();
+        const fac = await db("tb_faculty").where({ user_id: actor_user_id }).first();
         actorDept = fac?.department_id ?? null;
         if (!actorDept)
             throw new Error("Faculty admin department not found");
@@ -35,13 +29,13 @@ function monthRange(month) {
     const end = new Date(y, m + 1, 1); // exclusive
     return { start, end, labelMonth: `${y}-${String(m + 1).padStart(2, "0")}` };
 }
-async function getDashboard(actor_user_id, month) {
+export async function getDashboard(actor_user_id, month) {
     const { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
     const { start, end, labelMonth } = monthRange(month);
     // -----------------------
     // KPI 1: total students
     // -----------------------
-    const studentQ = (0, db_1.default)("tb_student as s")
+    const studentQ = db("tb_student as s")
         .join("tb_user as u", "s.user_id", "u.user_id");
     // department scope for faculty_admin via course -> department
     if (!isSystemAdmin) {
@@ -54,7 +48,7 @@ async function getDashboard(actor_user_id, month) {
     // -----------------------
     // KPI 2: total bookings (appointments)
     // -----------------------
-    const bookingQ = (0, db_1.default)("tb_appointment as a");
+    const bookingQ = db("tb_appointment as a");
     if (!isSystemAdmin) {
         // appointments are scoped by faculty department
         bookingQ
@@ -66,7 +60,7 @@ async function getDashboard(actor_user_id, month) {
     // -----------------------
     // KPI 3: total faculties
     // -----------------------
-    const facultyQ = (0, db_1.default)("tb_faculty as f");
+    const facultyQ = db("tb_faculty as f");
     if (!isSystemAdmin)
         facultyQ.where("f.department_id", actorDept);
     const totalFacRow = await facultyQ.count("f.faculty_id as count").first();
@@ -75,7 +69,7 @@ async function getDashboard(actor_user_id, month) {
     // KPI 4: total admins (system_admin + faculty_admin)
     // -----------------------
     // Count distinct users who belong to either group
-    const adminQ = (0, db_1.default)("tb_user_group as ug")
+    const adminQ = db("tb_user_group as ug")
         .join("tb_group as g", "ug.group_id", "g.group_id")
         .whereIn("g.name", ["system_admin", "faculty_admin"]);
     if (!isSystemAdmin) {
@@ -92,7 +86,7 @@ async function getDashboard(actor_user_id, month) {
     // -----------------------
     // We’ll return 5 buckets: Week 1..Week 5 based on day-of-month ranges.
     // (Simple, consistent with our UI.)
-    const chartQ = (0, db_1.default)("tb_appointment as a")
+    const chartQ = db("tb_appointment as a")
         .where("a.date", ">=", start)
         .andWhere("a.date", "<", end);
     if (!isSystemAdmin) {
@@ -102,7 +96,7 @@ async function getDashboard(actor_user_id, month) {
     }
     // bucket by week-of-month using DAY(date)
     const chartRows = await chartQ
-        .select(db_1.default.raw(`CASE
+        .select(db.raw(`CASE
           WHEN DAY(a.date) BETWEEN 1 AND 7 THEN 1
           WHEN DAY(a.date) BETWEEN 8 AND 14 THEN 2
           WHEN DAY(a.date) BETWEEN 15 AND 21 THEN 3
@@ -119,7 +113,7 @@ async function getDashboard(actor_user_id, month) {
     // -----------------------
     // Recent bookings table
     // -----------------------
-    const recentQ = (0, db_1.default)("tb_appointment as a")
+    const recentQ = db("tb_appointment as a")
         .join("tb_student as s", "a.student_id", "s.student_id")
         .join("tb_user as su", "s.user_id", "su.user_id")
         .join("tb_faculty as f", "a.faculty_id", "f.faculty_id")
