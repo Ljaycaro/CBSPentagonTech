@@ -1,88 +1,131 @@
 import { useState, type CSSProperties } from "react";
+import { useNotifications } from "../hooks/useNotification";
 
-const iconStyle : CSSProperties = {
-    display: 'flex',
-    justifyContent: 'center',   
-    alignItems: 'center',
-    minWidth: '48px',
-    minHeight: '48px',
-    borderRadius: '50%',
-    backgroundImage: 'linear-gradient(0deg, #9E8FFF 0%, #EBCBFF 100%)'
-}
+// --- Types ---
 
 export interface NotificationItem {
-    id: number;
+    id: string | number;
     title: string;
     description: string;
     icon: string;
     timestamp: string;
 }
 
-export interface NotificationsProp {
-    notifications: NotificationItem[]
+// --- Styles ---
+
+const iconGearStyle: CSSProperties = {
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: '40px',
+    height: '40px',
+    borderRadius: '50%',
+    backgroundImage: 'linear-gradient(0deg, #9E8FFF 0%, #EBCBFF 100%)',
+    marginRight: '12px'
 }
 
-export const NotificationIcon = ({ notifications }: NotificationsProp) => {
+const panelStyle: CSSProperties = {
+    position: 'absolute',
+    width: '320px',
+    maxHeight: '450px',
+    backgroundColor: 'white',
+    boxShadow: '0px 10px 30px rgba(0, 0, 0, 0.1)',
+    borderRadius: '12px',
+    top: '60px',
+    right: '0px',
+    zIndex: 1050,
+    overflow: 'hidden',
+    display: 'flex',
+    flexDirection: 'column'
+}
 
-    const [showNotifications, setShowNotifications] = useState(false);
+// --- Components ---
+
+export const NotificationIcon = () => {
+    const [show, setShow] = useState(false);
+    const { notifications } = useNotifications();
 
     return (
-        <>
-            <div className='d-flex align-items-center justify-content-center' style={{width: '0 auto', height: '100%'}} onClick={()=>{setShowNotifications(!showNotifications)}}>
-                <i className="bi bi-bell-fill" style={{fontSize: '1.5rem', color: 'var(--primary-color)'}}></i>
-                <div className="d-flex justify-content-center align-items-center" style={{transform: 'translate(-8px, -8px)', borderRadius: '8px', width: '16px', height: '16px', backgroundColor : '#FF0000', color: 'var(--secondary-color)'}} >
-                    <span style={{fontSize: '0.7rem'}} className='p-0 m-0'>{notifications.length}</span>
-                </div>
+        <div className="position-relative d-flex align-items-center">
+            {/* Bell Icon & Badge */}
+            <div 
+                className="p-2 cursor-pointer" 
+                style={{ cursor: 'pointer' }}
+                onClick={() => setShow(!show)}
+            >
+                <i className="bi bi-bell-fill" style={{ fontSize: '1.4rem', color: 'var(--primary-color)' }}></i>
+                {notifications.length > 0 && (
+                    <span 
+                        className="position-absolute badge rounded-pill bg-danger"
+                        style={{ 
+                            top: '4px', 
+                            right: '0px', 
+                            fontSize: '0.65rem',
+                            border: '2px solid white'
+                        }}
+                    >
+                        {notifications.length}
+                    </span>
+                )}
             </div>
-            {showNotifications && <div style={{width: '100vw', height: '100vh', position: 'fixed',backgroundColor: 'transparent', top: '0px', left: '0px'}} onClick={()=>{setShowNotifications(false)}}></div>}
-            {showNotifications && <NotificationPanel notifications={notifications}/>}
-        </>
+
+            {/* Click-away Overlay */}
+            {show && (
+                <div 
+                    style={{ position: 'fixed', inset: 0, zIndex: 1040 }} 
+                    onClick={() => setShow(false)} 
+                />
+            )}
+
+            {/* Dropdown Panel */}
+            {show && <NotificationPanel notifications={notifications} />}
+        </div>
     );
 }
 
-export const NotificationPanel = ({ notifications }: NotificationsProp) => {
-
-    const notificationPanelStyle : CSSProperties = {
-        position: 'absolute',
-        width: '300px',
-        height: '400px',
-        backgroundColor: 'var(--secondary-color)',
-        boxShadow: '0px 9px 40px 0px rgba(0, 0, 0, 0.05)',
-        borderRadius: '12px',
-        top: '80px',
-        right: '20px',
-    }
-
+const NotificationPanel = ({ notifications }: { notifications: NotificationItem[] }) => {
     return (
-        <div className="d-flex flex-column justify-content-between" style={notificationPanelStyle}>
-            <div className="w-100 px-3 d-flex align-items-center " style={{height: '48px', borderBottom: '0.25px solid lightgray'}}>
-                <p className="m-0 text-primary" style={{fontWeight: '500'}}>Notification</p>
+        <div style={panelStyle}>
+            <div className="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+                <span className="fw-bold text-primary">Notifications</span>
+                <span className="badge bg-light text-primary border">{notifications.length} New</span>
             </div>
-            <div className="d-flex flex-column gap-3 px-3 py-2" style={{ flexGrow: '1', maxHeight: '304px', overflowY: 'scroll'}}>
-                {
-                    notifications?.map((notification, index) => (
-                        <div className="d-flex flex-row" key={index} style={{height: '48px'}}>
-                            {/* Render notification item */} 
-                            <NotificationIconGear />
-                            <div className="d-flex flex-column justify-content-center " style={{overflow: 'hidden'}}>
-                                <p className="text-primary m-0" style={{fontWeight: '500', fontSize: '0.9rem'}}>{notification.title}</p>
-                                <p className="text-secondary m-0 text-truncate" style={{fontWeight: '500', fontSize: '0.7rem'}}>{notification.description}</p>
+
+            <div style={{ overflowY: 'auto', flex: 1, backgroundColor: '#f8f9fa' }}>
+                {notifications.length === 0 ? (
+                    <div className="p-4 text-center text-muted">
+                        <i className="bi bi-inbox d-block fs-2 mb-2"></i>
+                        <small>No new notifications</small>
+                    </div>
+                ) : (
+                    notifications.map((n) => (
+                        <div 
+                            key={n.id} 
+                            className="d-flex p-3 border-bottom bg-white notification-item"
+                            style={{ transition: 'background 0.2s' }}
+                        >
+                            <div style={iconGearStyle}>
+                                <i className="bi bi-gear-fill text-white"></i>
+                            </div>
+                            <div style={{ overflow: 'hidden', flex: 1 }}>
+                                <div className="d-flex justify-content-between align-items-start">
+                                    <p className="m-0 fw-bold text-dark" style={{ fontSize: '0.85rem' }}>{n.title}</p>
+                                    <small className="text-muted" style={{ fontSize: '0.7rem' }}>{n.timestamp}</small>
+                                </div>
+                                <p className="m-0 text-secondary text-truncate" style={{ fontSize: '0.75rem' }}>
+                                    {n.description}
+                                </p>
                             </div>
                         </div>
                     ))
-                }
+                )}
             </div>
-            <div className="w-100 px-3 d-flex align-items-center justify-content-center" style={{height: '48px', borderTop: '0.25px solid lightgray'}}>
-                <p className="m-0 text-secondary" style={{fontWeight: '400', fontSize: '0.8rem'}}>See all notification</p>
+
+            <div className="p-2 border-top text-center bg-white">
+                <button className="btn btn-link btn-sm text-decoration-none text-secondary">
+                    Mark all as read
+                </button>
             </div>
         </div>
     );
-}
-
-const NotificationIconGear = () => {
-    return (
-        <div className="me-3" style={iconStyle}>
-            <i className="bi bi-gear-fill" style={{fontSize: '1.2rem', color: 'var(--secondary-color)'}}></i>
-        </div>
-    )
 }
