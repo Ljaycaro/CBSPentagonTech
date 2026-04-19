@@ -1,11 +1,18 @@
-import db from "../../db";
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.listFeedbacks = listFeedbacks;
+exports.setFeedbackVisibility = setFeedbackVisibility;
+const db_1 = __importDefault(require("../../db"));
 function parsePage(q) {
     const page = Math.max(1, parseInt(q?.page ?? "1", 10));
     const limit = Math.min(50, Math.max(1, parseInt(q?.limit ?? "12", 10))); // cards per page
     return { page, limit, offset: (page - 1) * limit };
 }
 async function getActorScope(user_id) {
-    const roles = await db("tb_user_group as ug")
+    const roles = await (0, db_1.default)("tb_user_group as ug")
         .join("tb_group as g", "ug.group_id", "g.group_id")
         .where("ug.user_id", user_id)
         .select("g.name");
@@ -16,7 +23,7 @@ async function getActorScope(user_id) {
         throw new Error("Forbidden");
     let actorDept = null;
     if (!isSystemAdmin && isFacultyAdmin) {
-        const actorFaculty = await db("tb_faculty").where({ user_id }).first();
+        const actorFaculty = await (0, db_1.default)("tb_faculty").where({ user_id }).first();
         if (!actorFaculty)
             throw new Error("Faculty profile not found for faculty admin");
         actorDept = actorFaculty.department_id;
@@ -38,11 +45,11 @@ function dateRangeWhere(qb, range) {
         qb.andWhereRaw("f.date_given >= DATE_SUB(NOW(), INTERVAL 30 DAY)");
     }
 }
-export async function listFeedbacks(actor, q) {
+async function listFeedbacks(actor, q) {
     const { page, limit, offset } = parsePage(q);
     const search = String(q?.search ?? "").trim();
     const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
-    const base = db("tb_feedback as f")
+    const base = (0, db_1.default)("tb_feedback as f")
         .join("tb_appointment as a", "f.appointment_id", "a.appointment_id")
         // Student side (Required)
         .join("tb_student as s", "a.student_id", "s.student_id")
@@ -54,7 +61,7 @@ export async function listFeedbacks(actor, q) {
         .leftJoin("tb_user as fu", "fac.user_id", "fu.user_id")
         .select("f.feedback_id", "f.feedback_text", "f.date_given", "a.appointment_id", "a.status as appointment_status", "a.date as appointment_date", "a.time_start", "a.time_end", "a.priority", "s.student_id", "su.user_id as student_user_id", "su.first_name as student_first_name", "su.last_name as student_last_name", "su.profile_photo_url as student_photo", "c.course_id", "c.name as course_name", "c.abbreviation as course_abbrev", "s.year_level", "d.department_id", "d.name as department_name", "d.abbreviation as department_abbrev", "fac.faculty_id", "fu.first_name as faculty_first_name", "fu.last_name as faculty_last_name");
     // Dynamic column check
-    const hasVisible = await db.schema.hasColumn("tb_feedback", "is_visible");
+    const hasVisible = await db_1.default.schema.hasColumn("tb_feedback", "is_visible");
     if (hasVisible) {
         base.select("f.is_visible");
     }
@@ -84,14 +91,14 @@ export async function listFeedbacks(actor, q) {
     };
 }
 // Optional: requires tb_feedback.is_visible column
-export async function setFeedbackVisibility(actor, feedback_id, is_visible) {
+async function setFeedbackVisibility(actor, feedback_id, is_visible) {
     const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
-    const hasVisible = await db.schema.hasColumn("tb_feedback", "is_visible");
+    const hasVisible = await db_1.default.schema.hasColumn("tb_feedback", "is_visible");
     if (!hasVisible) {
         throw new Error("Feedback visibility is not supported yet (tb_feedback.is_visible missing).");
     }
     if (isFacultyAdmin && !isSystemAdmin) {
-        const row = await db("tb_feedback as f")
+        const row = await (0, db_1.default)("tb_feedback as f")
             .join("tb_appointment as a", "f.appointment_id", "a.appointment_id")
             .join("tb_student as s", "a.student_id", "s.student_id")
             .join("tb_course as c", "s.course_id", "c.course_id")
@@ -104,7 +111,7 @@ export async function setFeedbackVisibility(actor, feedback_id, is_visible) {
         if (row.department_id !== actorDept)
             throw new Error("Forbidden");
     }
-    await db("tb_feedback")
+    await (0, db_1.default)("tb_feedback")
         .where({ feedback_id })
         .update({ is_visible, updated_at: new Date() });
     return { success: true, feedback_id, is_visible };
