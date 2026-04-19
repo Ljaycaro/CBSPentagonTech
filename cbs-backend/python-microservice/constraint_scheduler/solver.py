@@ -1,8 +1,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import requests
 from datetime import date, datetime, time, timedelta
 from typing import Iterable
+
+
+#This is the api call
+
+NODE_NOTIFICATION_URL = "http://localhost:3000/api/notifications"
+
+
 
 from .models import (
     AppointmentRequest,
@@ -300,7 +308,19 @@ def reassign_cancelled_appointment(payload: ReassignCancelledAppointmentRequest)
         slot_start = datetime.combine(slot.date, time.fromisoformat(slot.time_start))
         if slot_start <= original_start:
             continue
+        send_notification(
+            affected_user=cancelled.faculty_id,
+            actor_id="system",
+            message=f"Your appointment was rescheduled to {slot.date} {slot.time_start}-{slot.time_end}",
+            notif_type="booking"
+        )
 
+        send_notification(
+            affected_user=cancelled.student_id,
+            actor_id="system",
+            message=f"Your appointment was rescheduled to {slot.date} {slot.time_start}-{slot.time_end}",
+            notif_type="booking"
+        )
         suggestions.append(
             ReassignmentSuggestion(
                 faculty_id=slot.faculty_id,
@@ -317,3 +337,18 @@ def reassign_cancelled_appointment(payload: ReassignCancelledAppointmentRequest)
             break
 
     return ReassignCancelledAppointmentResponse(suggestions=suggestions)
+
+def send_notification(affected_user: str, actor_id: str, message: str, notif_type: str = "booking"):
+    try:
+        requests.post(
+            NODE_NOTIFICATION_URL,
+            json={
+                "affected_user": affected_user,
+                "actor_id": actor_id,
+                "message": message,
+                "notification_type": notif_type
+            },
+            timeout=3
+        )
+    except Exception as e:
+        print("Notification failed:", e)

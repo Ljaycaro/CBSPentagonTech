@@ -12,6 +12,7 @@ import studentFacultyRoutes from "./student/student.faculty/student.faculty.rout
 import studentAppointmentRoutes from "./student/student.appointment/student.appointment.routes";
 import studentFeedbackRoutes from "./student/student.feedback/student.feedback.routes";
 import studentProfileRoutes from "./student/student.profile/student.profile.routes";
+import notificationRoutes from "./notification/notification.routes";
 import db from "./db";
 import cors from "@fastify/cors";
 import fastifyStatic from "@fastify/static";
@@ -35,6 +36,8 @@ fastify.register(studentFacultyRoutes, { prefix: "/student" });
 fastify.register(studentAppointmentRoutes, { prefix: "/student" });
 fastify.register(studentFeedbackRoutes, { prefix: "/student" });
 fastify.register(studentProfileRoutes, { prefix: "/student" });
+//notification routes
+fastify.register(notificationRoutes, { prefix: "/api" });
 async function start() {
   try {
     await fastify.register(cors, {
