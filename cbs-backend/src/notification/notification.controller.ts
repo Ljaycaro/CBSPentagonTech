@@ -9,11 +9,11 @@ import {
 // GET notifications (polling)
 export async function getNotifications(req: FastifyRequest, reply: FastifyReply) {
   try {
-    const { user_id } = req.query as { user_id: string };
+    const actor = (req as any).user;
 
-    if (!user_id) throw new Error("user_id is required");
+    if (!actor.user_id) throw new Error("user_id is required");
 
-    const data = getUserNotifications(user_id);
+    const data = getUserNotifications(actor.user_id);
     return reply.send(data);
   } catch (err: any) {
     return reply.status(400).send({ error: err.message });
