@@ -35,7 +35,6 @@ fastify.register(studentFacultyRoutes, { prefix: "/student" });
 fastify.register(studentAppointmentRoutes, { prefix: "/student" });
 fastify.register(studentFeedbackRoutes, { prefix: "/student" });
 fastify.register(studentProfileRoutes, { prefix: "/student" });
-
 async function start() {
   try {
     await fastify.register(cors, {
