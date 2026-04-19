@@ -9,7 +9,7 @@ import facultyFeedbackRoutes from "./faculty/faculty.feedback/faculty.feedback.r
 import facultyProfileRoutes from "./faculty/faculty.profile/faculty.profile.routes";
 import studentFacultyRoutes from "./student/student.faculty/student.faculty.routes";
 import studentAppointmentRoutes from "./student/student.appointment/student.appointment.routes";
-
+import db from "./db";
 import cors from "@fastify/cors";
 import fastifyStatic from "@fastify/static";
 import path from "path";
@@ -69,7 +69,7 @@ async function start() {
 
     await db.raw("SELECT 1");
     fastify.log.info("Database connected");
-    fastify.log.info(" Database connected");
+  
 
     await fastify.listen({ port: 3000, host: "0.0.0.0" });
   } catch (err) {
