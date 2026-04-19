@@ -9,6 +9,24 @@ export default async function studentAppointmentRoutes(fastify: FastifyInstance)
     C.listUpcomingAppointments
   );
 
+  fastify.get(
+    "/appointments/history",
+    { preHandler: [requireAuth, requirePermission("student:app:access")] },
+    C.listAppointmentHistory
+  );
+
+  fastify.get(
+    "/appointments/calendar",
+    { preHandler: [requireAuth, requirePermission("student:app:access")] },
+    C.getCalendarAppointments
+  );
+
+  fastify.get<{ Params: { appointment_id: string } }>(
+    "/appointments/:appointment_id",
+    { preHandler: [requireAuth, requirePermission("student:app:access")] },
+    C.getAppointmentDetail
+  );
+
   fastify.post<{
     Body: {
       faculty_id?: string;

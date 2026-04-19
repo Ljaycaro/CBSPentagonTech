@@ -7,6 +7,7 @@ const DAY_MAP: Record<string, number> = {
 
 const STATUSES = ["pending", "accepted", "rejected", "completed", "cancelled"];
 const TOPICS = ["Consultation", "Grades", "Guidance", "Project Advice", "Personal Concern", "Thesis Defense", "Internship"];
+const PRIORITIES = ["low", "medium", "medium", "medium", "high"];
 
 const STUDENT_REASONS = [
   "I need help understanding our latest lesson.",
@@ -120,7 +121,7 @@ export async function seed(knex: Knex): Promise<void> {
               topic: pickOne(TOPICS),
               reason: pickOne(STUDENT_REASONS),
               notes: status === "completed" ? pickOne(FACULTY_NOTES) : null,
-              priority: "medium",
+              priority: pickOne(PRIORITIES),
               created_at: new Date(dateObj.getTime() - 86400000 * 2), // Created 2 days before appt
               updated_at: new Date(),
             });
