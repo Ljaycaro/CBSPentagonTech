@@ -38,7 +38,7 @@ fastify.register(studentProfileRoutes, { prefix: "/student" });
 async function start() {
   try {
     await fastify.register(cors, {
-      origin: "http://localhost:5173",
+      origin: "*",
       credentials: true,
     });
 

@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [token]);
 
   const login = async (username: string, password: string) => {
-    const { post } = useAjax();
+    const { post, get } = useAjax();
 
     try {
       const loginResponse = await post(`auth/login`, { identifier: username, password }, false);
@@ -59,6 +59,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const userInfo = await post(`auth/get-user-info`,  { token: loginResponse.token });
       console.log(userInfo);
       sessionStorage.setItem(USER_KEY, JSON.stringify(userInfo.user));
+
+      const userType = await get("auth/get-user-type");
+      console.log(userType);
 
     } catch (error) {
       console.error("Login error:", error);
