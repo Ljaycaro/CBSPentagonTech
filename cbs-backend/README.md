@@ -75,6 +75,26 @@ curl -i -X POST "$BASE_URL/auth/login" \
   -d '{"identifier":"admin@example.com","password":"your_password"}'
 ```
 
+### GET `/auth/get-user-type`
+Get logged-in user type (system_admin, faculty_admin, faculty, student);
+
+Requires user to be authenticated
+
+Response:
+```json
+{
+    "user": {
+        "user_id": "3d15cdb9-2598-40fd-a28d-18a7b3aec2d0",
+        "school_id": "202300001",
+        "username": "admin.system",
+        "email": "admin@nddu.edu.ph",
+        "must_change_password": 0
+    },
+    "role": "system_admin"
+}
+```
+
+
 ### POST `/auth/forgot-password`
 
 Body:

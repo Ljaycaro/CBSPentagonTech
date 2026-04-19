@@ -160,6 +160,26 @@ async function uniquenessChecks(trx: any, school_id: string, email: string) {
 }
 
 /**
+ *  GET /auth/get-user-type
+ *  @returns { role: "student" | "faculty" | "system_admin" | "faculty_admin" }
+ */
+
+export async function getUserType(user_id: string) {
+  const user = await tb_user().where({ user_id }).first();
+  if (!user) throw new Error("User not found");
+  const groups = await db("tb_user_group as ug")
+    .join("tb_group as g", "ug.group_id", "g.group_id")
+    .where("ug.user_id", user_id)
+    .select("g.name");
+  const roleSet = new Set(groups.map((g: any) => g.name));
+  if (roleSet.has("system_admin")) return "system_admin";
+  if (roleSet.has("faculty_admin")) return "faculty_admin";
+  if (roleSet.has("faculty")) return "faculty";
+  if (roleSet.has("student")) return "student";
+  throw new Error("User has no role assigned");
+}
+
+/**
  * POST /auth/provision/student
  */
 export async function registerStudent(action_user_id: string, data: RegisterStudentDTO) {
