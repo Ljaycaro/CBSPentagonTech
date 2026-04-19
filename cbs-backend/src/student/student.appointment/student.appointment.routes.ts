@@ -27,6 +27,12 @@ export default async function studentAppointmentRoutes(fastify: FastifyInstance)
     C.getAppointmentDetail
   );
 
+  fastify.get<{ Params: { date: string } }>(
+    "/appointments/:date",
+    { preHandler: [requireAuth, requirePermission("student:app:access")] },
+    C.listAllAppointmentsByDate
+  );
+
   fastify.post<{
     Body: {
       faculty_id?: string;

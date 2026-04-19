@@ -285,6 +285,52 @@ export async function listUpcomingAppointments(actor_user_id: string, q: any) {
   };
 }
 
+/**
+ * Fetches all appointments for a specific date.
+ * @param actor_user_id - The ID of the admin/user performing the request
+ * @param dateInput - The target date (YYYY-MM-DD)
+ */
+export async function listAllAppointmentsByDate(actor_user_id: string, dateInput: string) {
+  // 1. Validate actor (consistency check)
+  const actor = await db("tb_user").where("user_id", actor_user_id).first();
+  if (!actor) throw new Error("Actor not found");
+
+  // 2. Normalize and validate the date
+  const date = normalizeRequiredDate(dateInput, "date");
+
+  // 3. Fetch appointments with faculty and student joins
+  const rows = await db("tb_appointment as a")
+    .join("tb_faculty as f", "a.faculty_id", "f.faculty_id")
+    .join("tb_user as fu", "f.user_id", "fu.user_id")
+    .join("tb_student as s", "a.student_id", "s.student_id")
+    .join("tb_user as su", "s.user_id", "su.user_id")
+    .where("a.date", date)
+    .select(
+      "a.appointment_id",
+      "a.time_start",
+      "a.time_end",
+      "a.status",
+      "a.topic", 
+      "fu.first_name as faculty_first_name",
+      "fu.last_name as faculty_last_name",
+      "su.first_name as student_first_name",
+      "su.last_name as student_last_name"
+    )
+    .orderBy("a.time_start", "asc");
+
+  // 4. Format the response
+  return rows.map((row) => ({
+    appointment_id: row.appointment_id,
+    faculty_name: `${row.faculty_first_name} ${row.faculty_last_name}`,
+    student_name: `${row.student_first_name} ${row.student_last_name}`,
+    time_start: row.time_start,
+    time_end: row.time_end,
+    time_label: `${formatTimeDisplay(row.time_start)}-${formatTimeDisplay(row.time_end)}`,
+    status: row.status,
+    reason: row.topic, // Mapping topic to reason
+  }));
+}
+
 export async function listAppointmentHistory(actor_user_id: string, q: any) {
   const actorStudent = await getActorStudent(actor_user_id);
   const { page, limit, offset } = parsePage(q);

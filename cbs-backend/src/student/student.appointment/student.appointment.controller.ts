@@ -21,6 +21,17 @@ export async function listAppointmentHistory(req: FastifyRequest, reply: Fastify
   }
 }
 
+export async function listAllAppointmentsByDate(req: FastifyRequest, reply: FastifyReply) {
+  try {
+    const actor = (req as any).user;
+    const date : string = (req as any).query.date as string;
+    const result = await S.listAllAppointmentsByDate(actor.user_id, date);
+    return reply.send(result);
+  } catch (e: any) {
+    return reply.status(400).send({ error: e.message });
+  }
+}
+
 export async function getCalendarAppointments(req: FastifyRequest, reply: FastifyReply) {
   try {
     const actor = (req as any).user;
