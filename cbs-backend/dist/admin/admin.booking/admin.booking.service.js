@@ -1,11 +1,18 @@
-import db from "../../db";
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.listBookings = listBookings;
+exports.updateBookingStatus = updateBookingStatus;
+const db_1 = __importDefault(require("../../db"));
 function parsePage(q) {
     const page = Math.max(1, parseInt(q?.page ?? "1", 10));
     const limit = Math.min(100, Math.max(1, parseInt(q?.limit ?? "20", 10)));
     return { page, limit, offset: (page - 1) * limit };
 }
 async function getActorScope(user_id) {
-    const roles = await db("tb_user_group as ug")
+    const roles = await (0, db_1.default)("tb_user_group as ug")
         .join("tb_group as g", "ug.group_id", "g.group_id")
         .where("ug.user_id", user_id)
         .select("g.name");
@@ -16,7 +23,7 @@ async function getActorScope(user_id) {
         throw new Error("Forbidden");
     let actorDept = null;
     if (!isSystemAdmin && isFacultyAdmin) {
-        const actorFaculty = await db("tb_faculty").where({ user_id }).first();
+        const actorFaculty = await (0, db_1.default)("tb_faculty").where({ user_id }).first();
         if (!actorFaculty)
             throw new Error("Faculty profile not found for faculty admin");
         actorDept = actorFaculty.department_id;
@@ -24,7 +31,7 @@ async function getActorScope(user_id) {
     return { isSystemAdmin, isFacultyAdmin, actorDept };
 }
 const ALLOWED_STATUS = new Set(["pending", "confirmed", "cancelled", "rescheduled", "completed", "finished", "in_progress"]);
-export async function listBookings(actor, q) {
+async function listBookings(actor, q) {
     const { page, limit, offset } = parsePage(q);
     const search = String(q?.search ?? "").trim();
     const status = q?.status ? String(q.status).trim().toLowerCase() : "";
@@ -34,7 +41,7 @@ export async function listBookings(actor, q) {
     const month = q?.month ? String(q.month).trim() : ""; // YYYY-MM
     const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
     // Build base query (joins for names and dept scope)
-    const base = db("tb_appointment as a")
+    const base = (0, db_1.default)("tb_appointment as a")
         // student
         .join("tb_student as s", "a.student_id", "s.student_id")
         .join("tb_user as su", "s.user_id", "su.user_id")
@@ -129,14 +136,14 @@ export async function listBookings(actor, q) {
         data: formatted,
     };
 }
-export async function updateBookingStatus(actor, appointment_id, body) {
+async function updateBookingStatus(actor, appointment_id, body) {
     const status = String(body.status ?? "").trim().toLowerCase();
     if (!ALLOWED_STATUS.has(status))
         throw new Error("Invalid status");
     const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
     // If faculty_admin, ensure booking is within their dept
     if (isFacultyAdmin && !isSystemAdmin) {
-        const row = await db("tb_appointment as a")
+        const row = await (0, db_1.default)("tb_appointment as a")
             .join("tb_student as s", "a.student_id", "s.student_id")
             .join("tb_course as c", "s.course_id", "c.course_id")
             .where("a.appointment_id", appointment_id)
@@ -147,7 +154,7 @@ export async function updateBookingStatus(actor, appointment_id, body) {
         if (row.department_id !== actorDept)
             throw new Error("Forbidden");
     }
-    await db("tb_appointment")
+    await (0, db_1.default)("tb_appointment")
         .where({ appointment_id })
         .update({
         status,

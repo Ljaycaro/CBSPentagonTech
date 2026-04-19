@@ -1,4 +1,16 @@
-import db from "../../db";
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.listPendingAppointments = listPendingAppointments;
+exports.listUpcomingAppointments = listUpcomingAppointments;
+exports.listAppointmentHistory = listAppointmentHistory;
+exports.getCalendarAppointments = getCalendarAppointments;
+exports.getAppointmentDetail = getAppointmentDetail;
+exports.reviewAppointment = reviewAppointment;
+exports.updateAppointmentPriority = updateAppointmentPriority;
+const db_1 = __importDefault(require("../../db"));
 const UPCOMING_ACCEPTED_STATUSES = ["accepted", "confirmed"];
 const APPOINTMENT_PRIORITIES = new Set(["low", "medium", "high"]);
 const APPOINTMENT_STATUSES = new Set([
@@ -18,7 +30,7 @@ function parsePage(q) {
     return { page, limit, offset: (page - 1) * limit };
 }
 async function getActorFaculty(actor_user_id) {
-    const faculty = await db("tb_faculty as f")
+    const faculty = await (0, db_1.default)("tb_faculty as f")
         .join("tb_user as u", "f.user_id", "u.user_id")
         .where("f.user_id", actor_user_id)
         .select("f.faculty_id", "f.department_id", "u.user_id", "u.first_name", "u.last_name")
@@ -41,7 +53,7 @@ function applySearch(base, search) {
     });
 }
 function baseAppointmentQuery(faculty_id) {
-    return db("tb_appointment as a")
+    return (0, db_1.default)("tb_appointment as a")
         .join("tb_student as s", "a.student_id", "s.student_id")
         .join("tb_user as su", "s.user_id", "su.user_id")
         .join("tb_course as c", "s.course_id", "c.course_id")
@@ -130,13 +142,13 @@ function formatCalendarAppointment(row) {
         detail_url: `/faculty/appointments/${row.appointment_id}`,
     };
 }
-export async function listPendingAppointments(actor_user_id, q) {
+async function listPendingAppointments(actor_user_id, q) {
     const actorFaculty = await getActorFaculty(actor_user_id);
     const { page, limit, offset } = parsePage(q);
     const search = String(q?.search ?? "").trim();
     const base = baseAppointmentQuery(actorFaculty.faculty_id)
         .andWhere("a.status", "pending")
-        .andWhere("a.date", ">=", db.raw("CURDATE()"));
+        .andWhere("a.date", ">=", db_1.default.raw("CURDATE()"));
     applySearch(base, search);
     base.orderBy("a.date", "asc").orderBy("a.time_start", "asc");
     const [countRow, rows] = await Promise.all([
@@ -150,18 +162,18 @@ export async function listPendingAppointments(actor_user_id, q) {
         data: rows.map(formatAppointmentCard),
     };
 }
-export async function listUpcomingAppointments(actor_user_id, q) {
+async function listUpcomingAppointments(actor_user_id, q) {
     const actorFaculty = await getActorFaculty(actor_user_id);
     const { page, limit, offset } = parsePage(q);
     const search = String(q?.search ?? "").trim();
     const base = baseAppointmentQuery(actorFaculty.faculty_id)
         .whereIn("a.status", UPCOMING_ACCEPTED_STATUSES)
         .andWhere((qb) => {
-        qb.where("a.date", ">", db.raw("CURDATE()"))
+        qb.where("a.date", ">", db_1.default.raw("CURDATE()"))
             .orWhere((sameDay) => {
             sameDay
-                .where("a.date", db.raw("CURDATE()"))
-                .andWhere("a.time_start", ">=", db.raw("CURTIME()"));
+                .where("a.date", db_1.default.raw("CURDATE()"))
+                .andWhere("a.time_start", ">=", db_1.default.raw("CURTIME()"));
         });
     });
     applySearch(base, search);
@@ -177,14 +189,14 @@ export async function listUpcomingAppointments(actor_user_id, q) {
         data: rows.map(formatAppointmentCard),
     };
 }
-export async function listAppointmentHistory(actor_user_id, q) {
+async function listAppointmentHistory(actor_user_id, q) {
     const actorFaculty = await getActorFaculty(actor_user_id);
     const { page, limit, offset } = parsePage(q);
     const search = String(q?.search ?? "").trim();
     const statusFilter = parseStatusFilter(q?.status);
     const date = normalizeDate(q?.date, "date");
     const base = baseAppointmentQuery(actorFaculty.faculty_id).andWhere((qb) => {
-        qb.where("a.date", "<", db.raw("CURDATE()"))
+        qb.where("a.date", "<", db_1.default.raw("CURDATE()"))
             .orWhereIn("a.status", ["completed", "finished", "rejected", "cancelled"]);
     });
     if (statusFilter.length) {
@@ -202,7 +214,7 @@ export async function listAppointmentHistory(actor_user_id, q) {
     const appointmentIds = rows.map((row) => row.appointment_id);
     let feedbackMap = new Map();
     if (appointmentIds.length) {
-        const feedbackRows = await db("tb_feedback")
+        const feedbackRows = await (0, db_1.default)("tb_feedback")
             .whereIn("appointment_id", appointmentIds)
             .andWhere("sender_id", actorFaculty.user_id)
             .select("feedback_id", "appointment_id");
@@ -226,7 +238,7 @@ export async function listAppointmentHistory(actor_user_id, q) {
         }),
     };
 }
-export async function getCalendarAppointments(actor_user_id, q) {
+async function getCalendarAppointments(actor_user_id, q) {
     const actorFaculty = await getActorFaculty(actor_user_id);
     const month = normalizeMonth(q?.month);
     const { start, end } = monthRange(month);
@@ -280,7 +292,7 @@ export async function getCalendarAppointments(actor_user_id, q) {
         selected_date_appointments,
     };
 }
-export async function getAppointmentDetail(actor_user_id, appointment_id) {
+async function getAppointmentDetail(actor_user_id, appointment_id) {
     const actorFaculty = await getActorFaculty(actor_user_id);
     const row = await baseAppointmentQuery(actorFaculty.faculty_id)
         .where("a.appointment_id", appointment_id)
@@ -332,10 +344,10 @@ function resolveDecisionStatus(input) {
         return "rejected";
     throw new Error("Invalid action. Use accept or reject.");
 }
-export async function reviewAppointment(actor_user_id, appointment_id, body) {
+async function reviewAppointment(actor_user_id, appointment_id, body) {
     const actorFaculty = await getActorFaculty(actor_user_id);
     const status = resolveDecisionStatus(body.action ?? body.status ?? "");
-    const appointment = await db("tb_appointment")
+    const appointment = await (0, db_1.default)("tb_appointment")
         .where({
         appointment_id,
         faculty_id: actorFaculty.faculty_id,
@@ -347,7 +359,7 @@ export async function reviewAppointment(actor_user_id, appointment_id, body) {
     if (appointment.status !== "pending") {
         throw new Error("Only pending appointments can be accepted or rejected");
     }
-    await db("tb_appointment")
+    await (0, db_1.default)("tb_appointment")
         .where({ appointment_id })
         .update({
         status,
@@ -360,10 +372,10 @@ export async function reviewAppointment(actor_user_id, appointment_id, body) {
         status,
     };
 }
-export async function updateAppointmentPriority(actor_user_id, appointment_id, body) {
+async function updateAppointmentPriority(actor_user_id, appointment_id, body) {
     const actorFaculty = await getActorFaculty(actor_user_id);
     const priority = normalizePriority(body.priority ?? "");
-    const appointment = await db("tb_appointment")
+    const appointment = await (0, db_1.default)("tb_appointment")
         .where({
         appointment_id,
         faculty_id: actorFaculty.faculty_id,
@@ -372,7 +384,7 @@ export async function updateAppointmentPriority(actor_user_id, appointment_id, b
         .first();
     if (!appointment)
         throw new Error("Appointment not found");
-    await db("tb_appointment")
+    await (0, db_1.default)("tb_appointment")
         .where({ appointment_id })
         .update({
         priority,
