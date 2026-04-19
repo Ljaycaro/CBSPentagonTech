@@ -348,6 +348,9 @@ def send_notification(affected_user: str, actor_id: str, message: str, notif_typ
                 "message": message,
                 "notification_type": notif_type
             },
+            headers={
+                "Authorization": "Bearer your_token_here"
+            },
             timeout=3
         )
     except Exception as e:

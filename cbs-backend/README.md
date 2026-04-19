@@ -722,17 +722,101 @@ curl -i -X POST "$BASE_URL/student/appointments" \
   }'
 ```
 
-## Frontend Notes
+## Notification and Python Microservice
 
-Suggested API client split:
+Start both Servers
 
-- `authApi.ts`
-- `adminApi.ts`
-- `facultyApi.ts`
-- `studentApi.ts`
+for python
 
-Suggested app usage:
+```bash
+uvicorn app.main:app --reload --port 8000
+```
 
-- Admin screens use `/admin/*` plus shared `/auth/*`
-- Faculty screens use `/faculty/*` plus shared `/auth/*`
-- Student screens use `/student/*` plus shared `/auth/*`
+Create Notification
+
+```bash
+curl -X POST http://localhost:3000/notifications \
+-H "Content-Type: application/json" \
+-H "Authorization: Bearer YOUR_TOKEN" \
+-d '{
+  "affected_user": "student1",
+  "actor_id": "system",
+  "message": "Test notification",
+  "notification_type": "booking"
+}'
+```
+
+Get Notification
+```bash
+curl -X GET http://localhost:3000/notifications \
+-H "Authorization: Bearer YOUR_TOKEN"
+```
+
+constraint solver
+slot generation
+notification calls to Node
+
+```bash
+curl -X POST http://localhost:8000/schedule/reassign-cancelled-appointment \
+-H "Content-Type: application/json" \
+-d '{
+  "cancelled_appointment": {
+    "appointment_id": "appt1",
+    "faculty_id": "faculty1",
+    "student_id": "student1",
+    "cancelled_date": "2026-04-21",
+    "cancelled_time_start": "10:00:00",
+    "cancelled_time_end": "11:00:00",
+    "priority": "high"
+  },
+  "existing_appointments": [],
+  "faculty_availability": [
+    {
+      "faculty_id": "faculty1",
+      "day_of_week": 2,
+      "start_time": "09:00:00",
+      "end_time": "17:00:00",
+      "date": null
+    }
+  ],
+  "student_availability": [
+    {
+      "student_id": "student1",
+      "day_of_week": 2,
+      "start_time": "09:00:00",
+      "end_time": "17:00:00",
+      "date": null
+    }
+  ],
+  "slot_minutes": 30,
+  "search_horizon_days": 3,
+  "max_suggestions": 2
+}'
+```
+
+Example Python response
+
+```bash
+{
+  "suggestions": [
+    {
+      "faculty_id": "faculty1",
+      "student_id": "student1",
+      "date": "2026-04-21",
+      "time_start": "11:00:00",
+      "time_end": "12:00:00",
+      "priority": "high",
+      "explanation": "Next available slot..."
+    }
+  ]
+}
+```
+
+Test Polling
+
+
+```bash
+
+watch -n 2 curl -X GET http://localhost:3000/notifications \
+-H "Authorization: Bearer YOUR_TOKEN"
+```
