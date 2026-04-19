@@ -45,6 +45,8 @@ export async function seed(knex: Knex): Promise<void> {
     
       { permission_id: uuidv4(), name: "student:app:access", description: "Access student application" },
       { permission_id: uuidv4(), name: "student:appointments:book", description: "Book student appointments" },
+      { permission_id: uuidv4(), name: "student:feedback:view", description: "View student feedback records" },
+      { permission_id: uuidv4(), name: "student:feedback:manage", description: "Leave student feedback for appointments" },
     ];
        await knex("tb_permission").insert(perms);
   
@@ -66,7 +68,7 @@ export async function seed(knex: Knex): Promise<void> {
     .forEach(name => groupPerms.push({ group_id: G.faculty, permission_id: P[name] }));
 
     //student
-    ["student:app:access", "student:appointments:book"]
+    ["student:app:access", "student:appointments:book", "student:feedback:view", "student:feedback:manage"]
       .forEach(name => groupPerms.push({ group_id: G.student, permission_id: P[name] }));
 
     await knex("tb_group_permission").insert(groupPerms);
