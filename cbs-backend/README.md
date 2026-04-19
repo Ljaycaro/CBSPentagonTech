@@ -812,6 +812,19 @@ Example Python response
 }
 ```
 
+Mark as Read
+```bash
+curl -X PATCH http://localhost:3000/notifications/<notification_id>/read \
+-H "Authorization: Bearer $TOKEN"
+```
+
+Clear Notification
+
+```bash
+curl -X DELETE http://localhost:3000/notifications \
+-H "Authorization: Bearer $TOKEN"
+```
+
 Test Polling
 
 
