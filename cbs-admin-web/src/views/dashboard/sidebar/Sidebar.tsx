@@ -7,7 +7,7 @@ import { MainViewContext, SidebarOpenContext } from "../Dashboard";
 import { Analytics } from "../mainview/Analytics";
 import { Faculty } from "../mainview/faculty/Faculty";
 import pentagon from "./../../../assets/pentagon.png";
-import { Student } from "../mainview/Students";
+import { Student } from "../mainview/student/Students";
 import { Feedbacks } from "../mainview/Feedbacks";
 import { Bookings } from "../mainview/Bookings";
 import { Calendar } from "../mainview/Calendar";

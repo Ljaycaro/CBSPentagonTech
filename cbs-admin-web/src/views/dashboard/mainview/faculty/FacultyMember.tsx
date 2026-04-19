@@ -45,8 +45,8 @@ export const FacultyMember = (props : FacultyMemberProps) => {
                     <div className="d-flex flex-column" style={{width: '30%'}}>
                         <img src={(facultyInformation?.attributes.gender === 'Male' ? facultyPictureMale : facultyPictureFemale )} alt="Faculty Profile" style={{width: '100%', height: 'auto', borderRadius: '12px'}} />
                         <div className="w-100 d-flex flex-column align-items-center">
-                            <h1 className="m-0 mt-2">{(facultyInformation?.attributes.gender === 'Male' ? 'Mr. ' : 'Ms. ')}{facultyInformation?.faculty.name}</h1> 
-                            <p  className="m-0" style={{fontWeight: '500', color: 'var(--primary-color)'}}>{facultyInformation?.faculty.department_name}</p> 
+                            <h3 className="m-0 mt-2">{(facultyInformation?.attributes.gender === 'Male' ? 'Mr. ' : 'Ms. ')}{facultyInformation?.faculty.name}</h3> 
+                            <p  className="m-0 text-center" style={{fontWeight: '500', color: 'var(--primary-color)'}}>{facultyInformation?.faculty.department_name}</p> 
                             
                         </div>
                     </div>

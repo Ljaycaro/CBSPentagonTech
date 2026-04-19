@@ -13,6 +13,8 @@ export interface StudentDTO{
     student_id : string
     user_id : string
     year_level : number
+
+    onClick : Function
 }
 
 export interface StudentListDTO{
