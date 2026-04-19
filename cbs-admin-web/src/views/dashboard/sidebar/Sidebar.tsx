@@ -47,19 +47,20 @@ export const Sidebar = () => {
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Analytics />); setActiveNavItem("analytics")}} name="Analytics" icon={<i className="bi bi-speedometer2"></i>} id="analytics" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Faculty" icon={<i className="bi bi-person-workspace"></i>} id="faculty" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Student />); setActiveNavItem("students")}} name="Students" icon={<i className="bi bi-people"></i>} id="students" />
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Feedbacks />); setActiveNavItem("feedbacks")}} name="Feedabacks" icon={<i className="bi bi-chat-square-text"></i>} id="feedbacks" />
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Bookings />); setActiveNavItem("bookings")}} name="Bookings" icon={<i className="bi bi-list-check"></i>} id="bookings" />
                 </SidebarNavGroup>
                 <hr/>
                 <SidebarNavGroup name="pages">
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Calendar />); setActiveNavItem("calendar")}} name="Calendar" icon={<i className="bi bi-calendar-week"></i>} id="calendar" />
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="To-Do" icon={<i className="bi bi-person-workspace"></i>} id="todo" />
+                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Feedbacks />); setActiveNavItem("feedbacks")}} name="Feedabacks" icon={<i className="bi bi-chat-square-text"></i>} id="feedbacks" />
+                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Bookings />); setActiveNavItem("bookings")}} name="Bookings" icon={<i className="bi bi-list-check"></i>} id="bookings" />
+                
+                    {/* <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="To-Do" icon={<i className="bi bi-person-workspace"></i>} id="todo" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Contact" icon={<i className="bi bi-people"></i>} id="contact" />
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Reports" icon={<i className="bi bi-people"></i>} id="reports" />
+                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Reports" icon={<i className="bi bi-people"></i>} id="reports" /> */}
                 </SidebarNavGroup>
                 <hr/>
                 <SidebarNavGroup>
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Roles & Permissions" icon={<i className="bi bi-person-workspace"></i>} id="roles-permissions" />
+                    {/* <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="Roles & Permissions" icon={<i className="bi bi-person-workspace"></i>} id="roles-permissions" /> */}
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{logout()}} name="Logout" icon={<i className="bi bi-box-arrow-right"></i>} id="logout" />
                 </SidebarNavGroup>
                 

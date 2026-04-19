@@ -10,7 +10,7 @@ export const useFetchBookings = () => {
     const [hasMore, setHasMore] = useState(true);
     const ajax = useAjax();
     
-    const PAGE_SIZE = 15;
+    const PAGE_SIZE = 64;
 
     const fetch = useCallback(async (targetPage: number, fetchAll: boolean = false) => {
         // Prevent overlapping fetches
@@ -29,7 +29,7 @@ export const useFetchBookings = () => {
                 let continueFetching = true;
 
                 while (continueFetching) {
-                    const response = await ajax.get(`admin/bookings?page=${currentPage}&limit=${PAGE_SIZE}`) as BookingTransactionListDTO;
+                    const response = await ajax.get(`admin/bookings?page=${currentPage}&limit=${1500}`) as BookingTransactionListDTO;
                     const data = response.data || [];
                     
                     if (data.length === 0) {

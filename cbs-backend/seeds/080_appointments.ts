@@ -69,8 +69,8 @@ export async function seed(knex: Knex): Promise<void> {
    * 6 months back = approx -180 days
    * 6 months forward = approx +180 days
    */
-  const startOffset = -180;
-  const endOffset = 180;
+  const startOffset = -90;
+  const endOffset = 90;
   const slotMinutes = 30;
 
   for (const s of schedules as any[]) {
