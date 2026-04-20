@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { SearchBar } from '../../../components/SearchBar'
 import { SidebarOpenContext } from '../Dashboard';
-import { NotificationIcon, NotificationPanel, type NotificationItem } from '../../../components/Notification';
+import { NotificationIcon, type NotificationItem } from '../../../components/Notification';
 
 
 const notifs : NotificationItem[] = [
@@ -44,7 +44,7 @@ export const MainViewNavbar = () => {
 
                 <div className='d-flex justify-content-center align-items-center px-3' style={{border: '0.25px solid lightgray', borderRadius: '12px', position: 'fixed', top: '0.75rem', right: '20px'}}>
                     {/* Notification Icon */}
-                    <NotificationIcon notifications={notifs}/>
+                    <NotificationIcon />
                     {/* <div className="h-100" style={{}}></div> */}
                     {/** User Profile */}
                     <div className="d-flex align-items-center my-1" style={{cursor: 'pointer', borderLeft: '0.25px solid lightgray'}}>
