@@ -3,8 +3,9 @@ import { AppointmentFeedback } from "../../dto/feedbackDto";
 
 function parsePage(q: any) {
   const page = Math.max(1, parseInt(q?.page ?? "1", 10));
-  const limit = Math.min(50, Math.max(1, parseInt(q?.limit ?? "12", 10))); // cards per page
-  return { page, limit, offset: (page - 1) * limit };
+  const limit = Math.min(50, Math.max(1, parseInt(q?.limit ?? "64", 10))); // cards per page
+  const date = q?.date ?? "";
+  return { page, limit, offset: (page - 1) * limit, date };
 }
 
 async function getActorScope(user_id: string) {
@@ -44,7 +45,7 @@ function dateRangeWhere(qb: any, range: string) {
 }
 
 export async function listFeedbacks(actor: any, q: any) {
-  const { page, limit, offset } = parsePage(q);
+  const { page, limit, offset, date } = parsePage(q);
   const search = String(q?.search ?? "").trim();
   const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
 
@@ -104,7 +105,16 @@ export async function listFeedbacks(actor: any, q: any) {
         .orWhere("c.name", "like", `%${search}%`)
         .orWhere("c.abbreviation", "like", `%${search}%`);
     });
+    
   }
+
+  // Date range filter
+  if (date) {
+    base.andWhere((qb: any) => {
+      qb.where("a.date", "=", date);
+    });
+  }
+
 
   // Sorting
   base.orderBy("f.date_given", "desc").orderBy("f.feedback_id", "desc");
