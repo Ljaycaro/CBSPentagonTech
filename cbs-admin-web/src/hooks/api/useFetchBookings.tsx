@@ -103,12 +103,23 @@ export const useFetchBookings = () => {
         }
     }, [ajax]);
 
+
+    const headers = [
+        { key: 'date_time_locale', label: 'Date & Time' },
+        { key: 'student_name', label: 'Student Name' },
+        { key: 'faculty_name', label: 'Faculty Name' },
+        { key: 'priority', label: 'Priority Level' },
+        { key: 'status', label: 'Status' },
+        { key: 'topic', label: 'Topic' }
+    ];
+
     return { 
         fetch, 
         fetchAll: () => fetch(1, true),
         fetchDate,
         bookings, 
         setBookings,
+        headers,
         loading, 
         isBackgroundLoading, 
         lastPage, 
