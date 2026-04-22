@@ -1,80 +1,58 @@
-import { useEffect, useMemo, useRef } from "react";
-import profilePicDefault from '../../assets/person.png'; // Assuming same default asset
+import { useEffect, useMemo } from "react";
 import { useFetchBookings } from "../../hooks/api/useFetchBookings";
 import { useCalendarContext } from "../../context/CalendarContext";
 import { Badge, StatusBadge } from "./Badge";
 
 export const MinifiedBookings = () => {
-    // Mirroring the destructured hook values from Feedbacks
-    const { bookings, fetch, loading, lastPage, hasMore } = useFetchBookings();
-    const { selectedDate, range, setBookings } = useCalendarContext(); 
-    
-    const loaderRef = useRef<HTMLDivElement>(null);
+    const { bookings, fetchDate, loading, setBookings: hookSetBookings } = useFetchBookings();
+    const { selectedDate, range, setBookings: contextSetBookings } = useCalendarContext(); 
 
-    // 1. Initial Data Fetch
+    // 1. Unified Data Fetching Logic
     useEffect(() => {
-        fetch(1, true);
-    }, []);
+        let isCancelled = false;
 
-    // 2. Sync context with hook data (Optional: allows CalendarTable to see all loaded pages)
-    useEffect(() => {
-        setBookings( bookings );
-    }, [bookings, setBookings]);
+        const loadRange = async () => {
 
-    // 3. Infinite Scroll Observer (Mirrored logic)
-    useEffect(() => {
-        const observer = new IntersectionObserver((entries) => {
-            const target = entries[0];
-            if (target.isIntersecting && hasMore && !loading && lastPage > 0) {
-                fetch(lastPage + 1);
-            }
-        }, { threshold: 0.1 });
+            // Step A: Wipe old data immediately on range/date change
+            hookSetBookings([]); 
 
-        const currentLoader = loaderRef.current;
-        if (currentLoader) observer.observe(currentLoader);
-
-        return () => {
-            if (currentLoader) observer.unobserve(currentLoader);
-        };
-    }, [lastPage, hasMore, loading, fetch]);
-
-    // 4. Date Filtering Logic (Forward-looking: Selected Date -> Future)
-    const filteredData = useMemo(() => {
-        if (!bookings) return [];
-
-        return bookings.filter(booking => {
-            const bookingDate = new Date(booking.date);
-            
-            // Normalize selectedDate to the very start of the day for accurate range checks
             const startDate = new Date(selectedDate);
-            startDate.setHours(0, 0, 0, 0);
+            startDate.setHours(24   , 0, 0, 0);
 
-            // 1. Day: Matches only the selected date
-            if (range === 'day') {
-                return bookingDate.toDateString() === startDate.toDateString();
-            }
-
-            // 2. Week: From selectedDate until 7 days after
-            if (range === 'week') {
-                const endDate = new Date(startDate);
-                endDate.setDate(startDate.getDate() + 7);
-                endDate.setHours(23, 59, 59, 999);
-
-                return bookingDate >= startDate && bookingDate <= endDate;
-            }
-
-            // 3. Month: From selectedDate until exactly 1 month after
+            let daysToFetch = 1;
+            if (range === 'week') daysToFetch = 7;
             if (range === 'month') {
-                const endDate = new Date(startDate);
-                endDate.setMonth(startDate.getMonth() + 1);
-                endDate.setHours(23, 59, 59, 999);
-
-                return bookingDate >= startDate && bookingDate <= endDate;
+                const endOfMonth = new Date(startDate.getFullYear(), startDate.getMonth() + 1, 0);
+                daysToFetch = (endOfMonth.getDate() - startDate.getDate()) + 1;
             }
 
-            return true;
-        }).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    }, [bookings, selectedDate, range]);
+            // Step B: Loop through days
+            for (let i = 0; i < daysToFetch; i++) {
+                if (isCancelled) break; // Prevent state updates if component unmounted
+                
+                const currentQueryDate = new Date(startDate);
+                currentQueryDate.setDate(startDate.getDate() + i);
+                
+                await fetchDate(currentQueryDate);
+            }
+        };
+
+        loadRange();
+
+        return () => { isCancelled = true; };
+    }, [selectedDate, range]); 
+
+    // 2. Sync to Context - Only triggers when 'bookings' array changes
+    useEffect(() => {
+        contextSetBookings(bookings);
+    }, [bookings, contextSetBookings]);
+
+    // 3. UI Filtering and Sorting
+    const filteredData = useMemo(() => {
+        return [...bookings].sort((a, b) => 
+            new Date(a.date).getTime() - new Date(b.date).getTime()
+        );
+    }, [bookings]);
 
     return (
         <div className="d-flex flex-column w-100 h-100" style={{ overflowY: 'auto' }}>
@@ -90,7 +68,7 @@ export const MinifiedBookings = () => {
                                 <img 
                                     className="rounded-circle me-2" 
                                     src={booking.student_photo || "https://i.pravatar.cc/300"} 
-                                    alt="User Avatar" 
+                                    alt="Avatar" 
                                     style={{ width: '50px', height: '50px', objectFit: 'cover' }} 
                                 />
                             </div>
@@ -113,14 +91,11 @@ export const MinifiedBookings = () => {
                     </div>
                 ))}
 
-                {/* Sentinel for Lazy Loading */}
-                <div ref={loaderRef} style={{ minHeight: '20px' }}>
-                    {loading && (
-                        <div className="text-center p-3">
-                            <div className="spinner-border spinner-border-sm text-primary" role="status"></div>
-                        </div>
-                    )}
-                </div>
+                {loading && (
+                    <div className="text-center p-3">
+                        <div className="spinner-border spinner-border-sm text-primary" role="status"></div>
+                    </div>
+                )}
 
                 {!loading && filteredData.length === 0 && (
                     <div className="text-center p-5 text-muted">
