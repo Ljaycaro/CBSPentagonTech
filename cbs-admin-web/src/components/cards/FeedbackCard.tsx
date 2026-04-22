@@ -9,6 +9,8 @@ export interface FeedbackCardProp {
     status : string,
     isFeedbackVisible : boolean,
     profilePicUrl : string | null
+    feedbackCreatedDate?: string | Date; // ISO string
+    appointmentDate?: string | Date; // ISO string
 }
 
 export const FeedbackCard = (props : FeedbackCardProp) => {
@@ -30,13 +32,18 @@ export const FeedbackCard = (props : FeedbackCardProp) => {
                             <StatusBadge level={props.status} text={props.status}/>
                         </div>
                     </div>
+                    
                 </div>
                 <div className="p-2 mt-4" style={{border: `1px solid ${accent}`, borderRadius: '12px'}}>
                     {props.description}
                 </div>
                 <div className="d-flex mt-3 justify-content-between">
-                    <h6 className="m-0" style={{fontWeight: '600'}}>Feedback Visibility</h6>
+                    <h6 className="m-0" style={{color: 'var(--text-color-primary)'}}><em><b>Feedback Visibility</b></em></h6>
                     <i className={`bi bi-${feedbackVisible ? 'check' : 'dash'}-square`} onClick={()=>{setFeedbackVisible(!feedbackVisible)}}></i>
+                </div>
+                <div>
+                    <p className="m-0" style={{color: 'var(--text-color-primary)'}}><em><b>Feedback Date:</b> {new Date(props.feedbackCreatedDate ?? '').toUTCString().substring(0, 16)}</em></p>
+                    <p className="m-0" style={{color: 'var(--text-color-primary)'}}><em><b>Appointment Date:</b> {new Date(props.appointmentDate ?? '').toUTCString().substring(0, 16)}</em></p>
                 </div>
             </SummaryCard>
         </>

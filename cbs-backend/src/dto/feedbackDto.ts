@@ -2,13 +2,13 @@ export interface AppointmentFeedback {
   // Feedback Details
   feedback_id: number;
   feedback_text: string;
-  date_given: string | Date;
+  date_given: string;
   is_visible?: boolean; // Optional because of your hasColumn check
 
   // Appointment Details
   appointment_id: number;
   appointment_status: string; 
-  appointment_date: string | Date;
+  appointment_date: string;
   time_start: string;
   time_end: string;
   priority: string;

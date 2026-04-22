@@ -62,7 +62,7 @@ export async function listFeedbacks(actor: any, q: any) {
     .select(
       "f.feedback_id",
       "f.feedback_text",
-      "f.date_given",
+      db.raw("DATE_FORMAT(f.date_given, '%Y-%m-%d') as date_given"),
       "a.appointment_id",
       "a.status as appointment_status",
       "a.date as appointment_date",
@@ -111,10 +111,9 @@ export async function listFeedbacks(actor: any, q: any) {
   // Date range filter
   if (date) {
     base.andWhere((qb: any) => {
-      qb.where("a.date", "=", date);
+      qb.where("f.date_given", "=", date);
     });
   }
-
 
   // Sorting
   base.orderBy("f.date_given", "desc").orderBy("f.feedback_id", "desc");
