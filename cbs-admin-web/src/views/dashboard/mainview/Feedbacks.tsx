@@ -25,7 +25,7 @@ export const Feedbacks = () => {
         const loadRange = async () => {
             setFeedbacks([]); // Clear data for the new tab
             
-            const startOfToday = new Date("2026-04-01T00:00:00"); // Use a fixed date for consistent testing
+            const startOfToday = new Date(); // Use a fixed date for consistent testing
 
             startOfToday.setHours(0, 0, 0, 0);
 
