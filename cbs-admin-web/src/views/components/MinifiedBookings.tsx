@@ -17,7 +17,7 @@ export const MinifiedBookings = () => {
             hookSetBookings([]); 
 
             const startDate = new Date(selectedDate);
-            startDate.setHours(24   , 0, 0, 0);
+            startDate.setHours(0, 0, 0, 0);
 
             let daysToFetch = 1;
             if (range === 'week') daysToFetch = 7;

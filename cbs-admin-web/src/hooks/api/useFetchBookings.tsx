@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import type { BookingTransactionDTO, BookingTransactionListDTO } from "../../dto/bookingTransactionDto";
 import { useAjax } from "../useAjax";
+import { formatDate } from "../../util/timeUtils";
 
 export const useFetchBookings = () => {
     const [bookings, setBookings] = useState<BookingTransactionDTO[]>([]);
@@ -98,8 +99,7 @@ export const useFetchBookings = () => {
     const fetchDate = useCallback(async (date: Date) => {
         setLoading(true);
         try {
-            const dateString = date.toISOString().split('T')[0];
-            const response = await ajax.get(`admin/bookings?date=${dateString}`) as BookingTransactionListDTO;
+            const response = await ajax.get(`admin/bookings?date=${formatDate(date)}`) as BookingTransactionListDTO;
             const data = response.data || [];
             
             const formatted = data.map(item => ({

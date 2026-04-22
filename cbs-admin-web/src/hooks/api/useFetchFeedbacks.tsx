@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { BookingTransactionListDTO } from "../../dto/bookingTransactionDto";
 import type { AppointmentFeedback, AppointmentFeedbackListDTO } from "../../dto/feedbackDto";
 import { useAjax } from "../useAjax";
+import { formatDate } from "../../util/timeUtils";
 
 export const useFetchFeedbacks = () => {
     const [feedbacks, setFeedbacks] = useState<AppointmentFeedback[]>([]);
@@ -49,10 +50,8 @@ export const useFetchFeedbacks = () => {
     const fetchDate = useCallback(async (date: Date) => {
         setLoading(true);
         try {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            const response = await ajax.get(`admin/feedbacks?date=${year}-${month}-${day}`) as AppointmentFeedbackListDTO;
+            
+            const response = await ajax.get(`admin/feedbacks?date=${formatDate(date)}`) as AppointmentFeedbackListDTO;
             const data = response.data || [];
 
             setFeedbacks(prev => {

@@ -74,7 +74,7 @@ export const MinifiedFeedbacks = () => {
                                         <b>{feedback.student_first_name} {feedback.student_last_name}</b>
                                     </h6>
                                     <small className="text-muted" style={{fontSize: '10px'}}>
-                                        {new Date(feedback.appointment_date).toLocaleDateString()}
+                                        {new Date(feedback.date_given).toLocaleDateString()}
                                     </small>
                                 </div>
                                 

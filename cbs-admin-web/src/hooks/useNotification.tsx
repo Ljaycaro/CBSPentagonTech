@@ -44,11 +44,11 @@ export const useNotifications = () => {
     };
 
     useEffect(() => {
-        fetchNotifications(); 
+
         const intervalId = setInterval(fetchNotifications, 5000); 
         
         return () => clearInterval(intervalId); 
-    }, [ajax]); 
+    }, []); 
 
     return { notifications };
 };
