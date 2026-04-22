@@ -2,8 +2,9 @@ import db from "../../db";
 
 function parsePage(q: any) {
   const page = Math.max(1, parseInt(q?.page ?? "1", 10));
-  const limit = Math.min(100, Math.max(1, parseInt(q?.limit ?? "20", 10)));
-  return { page, limit, offset: (page - 1) * limit };
+  const limit = Math.min(parseInt(q?.limit ?? "64", 10) ?? 64, 64);
+  const date = q?.date ? String(q.date).trim() : "";
+  return { page, limit, offset: (page - 1) * limit, date };
 }
 
 async function getActorScope(user_id: string) {
@@ -31,13 +32,12 @@ async function getActorScope(user_id: string) {
 const ALLOWED_STATUS = new Set(["pending", "confirmed", "cancelled", "rescheduled", "completed", "finished", "in_progress"]);
 
 export async function listBookings(actor: any, q: any) {
-  const { page, limit, offset } = parsePage(q);
+  const { page, limit, offset, date} = parsePage(q);
 
   const search = String(q?.search ?? "").trim();
   const status = q?.status ? String(q.status).trim().toLowerCase() : "";
   const priority = q?.priority ? String(q.priority).trim().toLowerCase() : ""; // low|medium|high (supports legacy urgent|normal)
   const sort = String(q?.sort ?? "latest").toLowerCase(); // az|za|latest|oldest
-  const date = q?.date ? String(q.date).trim() : ""; // YYYY-MM-DD
   const month = q?.month ? String(q.month).trim() : ""; // YYYY-MM
 
   const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
