@@ -18,4 +18,5 @@ export default async function adminFeedbackRoutes(fastify: FastifyInstance) {
     { preHandler: [requireAuth, requirePermission("admin:feedback:manage")] },
     C.setFeedbackVisibility
   );
+
 }
