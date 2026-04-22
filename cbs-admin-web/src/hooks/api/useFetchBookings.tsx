@@ -31,7 +31,7 @@ export const useFetchBookings = () => {
                     } else {
                         const formatted = data.map(item => ({
                             ...item,
-                            date_time_locale: new Date(item.date).toLocaleString()
+                            date_time_locale: new Date(item.date).toUTCString()
                         }));
 
                         setBookings(prev => {
@@ -54,10 +54,27 @@ export const useFetchBookings = () => {
                 if (newItems.length === 0) {
                     setHasMore(false);
                 } else {
-                    const formattedItems = newItems.map(item => ({
-                        ...item,
-                        date_time_locale: new Date(item.date).toLocaleString()
-                    }));
+                    const formattedItems = newItems.map(item => {
+                        const d = new Date(item.date);
+
+                        // 1. Get Time (8:00PM)
+                        const time = d.toLocaleTimeString('en-US', {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                            hour12: true
+                        }).replace(/\s/g, ''); 
+
+                        // 2. Get Date parts (7 April)
+                        const day = d.getDate();
+                        const month = d.toLocaleDateString('en-US', { month: 'long' });
+                        const year = d.getFullYear();
+
+                        return {
+                            ...item,
+                            // Assign the string directly, not a function
+                            date_time_locale: `${time} - ${day} ${month}, ${year}`
+                        };
+                    });
 
                     setBookings(prev => {
                         const uniqueMap = new Map();
@@ -87,7 +104,7 @@ export const useFetchBookings = () => {
             
             const formatted = data.map(item => ({
                 ...item,
-                date_time_locale: new Date(item.date).toLocaleString()
+                date_time_locale: new Date(item.date).toUTCString()
             }));
 
             setBookings(prev => {
