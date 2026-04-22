@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { BookingTransactionListDTO } from "../../dto/bookingTransactionDto";
 import type { AppointmentFeedback, AppointmentFeedbackListDTO } from "../../dto/feedbackDto";
 import { useAjax } from "../useAjax";
@@ -45,5 +45,29 @@ export const useFetchFeedbacks = () => {
         }
     };
 
-    return { fetch, feedbacks, loading, lastPage, hasMore };
+    // Stable fetchDate: Only depends on ajax
+    const fetchDate = useCallback(async (date: Date) => {
+        setLoading(true);
+        try {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const response = await ajax.get(`admin/feedbacks?date=${year}-${month}-${day}`) as AppointmentFeedbackListDTO;
+            const data = response.data || [];
+
+            setFeedbacks(prev => {
+                const combined = [...prev, ...data];
+                // Ensure uniqueness by feedback_id
+                const uniqueMap = new Map();
+                combined.forEach(item => uniqueMap.set(item.feedback_id, item));
+                return Array.from(uniqueMap.values());
+            });
+        } catch (err) {
+            console.error("Failed to fetch feedbacks for date:", err);
+        } finally {
+            setLoading(false);
+        }
+    }, [ajax]);
+
+    return { fetch, feedbacks, setFeedbacks, fetchDate, loading, lastPage, hasMore };
 };
