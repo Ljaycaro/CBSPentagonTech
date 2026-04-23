@@ -6,6 +6,9 @@ interface TableHeader {
 import React, { useEffect, useRef, useState } from "react";
 import { useTabs } from "../../hooks/useTabs";
 import { useCalendarContext } from "../../context/CalendarContext";
+import type { PriorityLevelListDTO } from "../../dto/bookingTransactionDto";
+import { formatDate } from "../../util/timeUtils";
+import { useAjax } from "../../hooks/useAjax";
 
 interface TableRow {
   [key: string]: any;
@@ -222,6 +225,10 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
     { id: "month", label: "Month" },
   ]);
 
+  const {get} = useAjax();
+
+  const [priorityLevel, setPriorityLevel] = useState<PriorityLevelListDTO | null>(null);
+
   /* ---------- Header ---------- */
   const header: TableHeader[] = [
     { key: "sun", label: "SUN" },
@@ -233,22 +240,39 @@ export const CalendarTable: React.FC<CalendarTableProps> = ({
     { key: "sat", label: "SAT" },
   ];
 
-  const priorityForDay = (date: Date) => {
-    const counts = { high: 0, medium: 0, low: 0 };
-    if (!bookings) return counts;
+  useEffect(() => {
+    // Fetch priority levels for the current month
+    const fetchPriorityLevels = async () => {
+      try {
+        const start_date = startOfCalendar(currentMonth);
+        const number_of_days = 7 * 6 + 1; // 6 weeks to cover all possible month layouts
 
-    const dateString = date.toDateString();
+        const response = await get(`admin/booking-priority?start_date=${formatDate(start_date)}&number_of_days=${number_of_days}`);
+        setPriorityLevel(response);
 
-    bookings.forEach((booking) => {
-      const bookingDate = new Date(booking.date_time_locale).toDateString();
-      if(booking.status.toLowerCase() !== 'pending') return; // Only consider pending bookings for indicators
-      if (bookingDate === dateString) {
-        const pr = String(booking.priority).toLowerCase();
-        if (pr === "high") counts.high++;
-        else if (pr === "medium") counts.medium++;
-        else counts.low++;
+        console.info(response);
+      }catch (error) {
       }
-    });
+    }
+
+    fetchPriorityLevels();
+  }, [currentMonth]);
+
+  const priorityForDay = (date: Date) => {
+    let counts = { high: 0, medium: 0, low: 0 };
+    if (!priorityLevel) return counts;
+
+    const dateString = formatDate(date);
+
+    const priorityCountData = priorityLevel.days.find( e=>e.date === dateString);
+
+    // return default counts if null
+    if(!priorityCountData) return counts;
+
+    counts.high = priorityCountData.high;
+    counts.medium = priorityCountData.medium;
+    counts.low = priorityCountData.low;
+    
 
     return counts;
   };

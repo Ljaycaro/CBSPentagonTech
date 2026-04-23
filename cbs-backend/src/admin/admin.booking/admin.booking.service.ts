@@ -176,8 +176,8 @@ export async function listPriorities(actor: any, q: any) {
   const startDay = q?.start_date ? String(q.start_date).trim() : "";
   if (!startDay) throw new Error("start_date query parameter is required");
   
-  // Validate and cap the number of days (default 7, max 30)
-  const numberOfDays = Math.min(Math.max(1, Number(q?.number_of_days ?? 7)), 30);
+  // Validate and cap the number of days (default 7, max 42)
+  const numberOfDays = Math.min(Math.max(1, Number(q?.number_of_days ?? 7)), 42);
 
   const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
 
