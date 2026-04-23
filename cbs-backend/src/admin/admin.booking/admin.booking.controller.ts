@@ -23,3 +23,13 @@ export async function updateBookingStatus(
     return reply.status(400).send({ error: e.message });
   }
 }
+
+export async function listPriorities(req: FastifyRequest, reply: FastifyReply) {
+  try {
+    const actor = (req as any).user;
+    const result = await S.listPriorities(actor, req.query as any);
+    return reply.send(result);
+  } catch (e: any) {
+    return reply.status(400).send({ error: e.message });
+  }
+}

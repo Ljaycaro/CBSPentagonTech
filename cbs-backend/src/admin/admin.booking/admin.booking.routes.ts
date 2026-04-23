@@ -19,4 +19,10 @@ export default async function adminBookingRoutes(fastify: FastifyInstance) {
     { preHandler: [requireAuth, requirePermission("admin:bookings:manage")] },
     C.updateBookingStatus
   );
+
+  fastify.get(
+    "/booking-priority",
+    { preHandler: [requireAuth, requirePermission("admin:bookings:view")] },
+    C.listPriorities
+  );
 }
