@@ -40,3 +40,23 @@ export interface BookingTransactionListDTO{
   total : number
   data : BookingTransactionDTO[]
 }
+
+/**
+ * Represents the priority counts for a single date
+ */
+export interface DailyPriorityStat {
+    date: string;    // YYYY-MM-DD
+    high: number;
+    medium: number;
+    low: number;
+    total: number;
+}
+
+/**
+ * The response structure for the Priority Levels API
+ */
+export interface PriorityLevelListDTO {
+    start_day: string;
+    end_day: string;
+    days: DailyPriorityStat[];
+}

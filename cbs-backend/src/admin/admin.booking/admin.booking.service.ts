@@ -172,6 +172,85 @@ export async function listBookings(actor: any, q: any) {
   };
 }
 
+export async function listPriorities(actor: any, q: any) {
+  const startDay = q?.start_date ? String(q.start_date).trim() : "";
+  if (!startDay) throw new Error("start_date query parameter is required");
+  
+  // Validate and cap the number of days (default 7, max 30)
+  const numberOfDays = Math.min(Math.max(1, Number(q?.number_of_days ?? 7)), 30);
+
+  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
+
+  // Calculate the end date for the query range
+  const startDate = new Date(startDay);
+  const endDate = new Date(startDate);
+  endDate.setDate(startDate.getDate() + (numberOfDays - 1));
+
+  const endDateStr = endDate.toISOString().split('T')[0];
+
+  // 1. Build Query
+  const query = db("tb_appointment as a")
+    .select("a.date")
+    .count("a.priority as count")
+    .select("a.priority")
+    // Join to filter by department if necessary
+    .join("tb_student as s", "a.student_id", "s.student_id")
+    .join("tb_course as c", "s.course_id", "c.course_id")
+    .whereBetween("a.date", [startDay, endDateStr]);
+
+  // 2. Apply Scope
+  if (isFacultyAdmin && !isSystemAdmin) {
+    query.andWhere("c.department_id", actorDept as string);
+  }
+
+  // 3. Group and Execute
+  const results = await query
+    .groupBy("a.date", "a.priority")
+    .orderBy("a.date", "asc");
+
+  // 4. Format for UI/Charts
+  // We initialize a map to ensure every day in the range exists, even if counts are 0
+  const statsMap: Record<string, any> = {};
+  
+  for (let i = 0; i < numberOfDays; i++) {
+    const d = new Date(startDate);
+    d.setDate(startDate.getDate() + i);
+    const dateStr = d.toISOString().split('T')[0];
+    
+    statsMap[dateStr] = {
+      date: dateStr,
+      high: 0,
+      medium: 0,
+      low: 0,
+      total: 0
+    };
+  }
+
+  // Fill map with DB results
+  results.forEach((row: any) => {
+    const dateStr = row.date instanceof Date 
+      ? row.date.toISOString().split('T')[0] 
+      : String(row.date);
+      
+    if (statsMap[dateStr]) {
+      const priority = String(row.priority).toLowerCase();
+      const count = Number(row.count);
+      
+      if (priority === 'high') statsMap[dateStr].high = count;
+      else if (priority === 'medium') statsMap[dateStr].medium = count;
+      else if (priority === 'low') statsMap[dateStr].low = count;
+      
+      statsMap[dateStr].total += count;
+    }
+  });
+
+  return {
+    start_day: startDay,
+    end_day: endDateStr,
+    days: Object.values(statsMap)
+  };
+}
+
 export async function updateBookingStatus(
   actor: any,
   appointment_id: string,
