@@ -190,9 +190,9 @@ export const Analytics = () => {
                 title="Demand Trend"
                 figure={trend}
                 description={
-                    trend > 0 ? "Demand is increasing over time."
-                    : trend < 0 ? "Demand is slowing down."
-                    : "Demand is stable."
+                    trend > 0 ? `Booking is increasing by ${trend} transactions per ${getTimeframe(view)}.`
+                    : trend < 0 ? `Booking is dropping by ${trend} transactions per ${getTimeframe(view)}.`
+                    : "Booking demand is stable."
                 }
                 icon={<SummaryCardIcon.Person seed="trend" />}
                 isLoading={isLoading}
@@ -235,13 +235,16 @@ export const Analytics = () => {
                             <ToggleButton value="weekly">Weekly</ToggleButton>
                             <ToggleButton value="monthly">Monthly</ToggleButton>
                         </ToggleButtonGroup>
-                        <div className="d-flex gap-2">
+                        <div className="d-flex gap-2 align-items-center">
+                            <p className="text-primary m-0">Start:</p>
                             <input
+                                
                                 type="date"
                                 value={startDate ?? ""}
                                 onChange={(e) => setStartDate(e.target.value || null)}
                                 className="form-control form-control-sm"
                             />
+                            <p className="text-primary m-0">End:</p>
                             <input
                                 type="date"
                                 value={endDate ?? ""}
