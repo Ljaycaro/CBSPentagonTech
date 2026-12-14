@@ -1,0 +1,296 @@
+import bcrypt from "bcrypt";
+import  crypto  from "crypto";
+import { v4 as uuidv4 } from "uuid";
+import db, { tb_auth_token, tb_user} from "../db";
+import { RegisterFacultyDTO, RegisterStudentDTO, LoginDTO } from "./auth.type";
+
+const TOKEN_EXPIRY_HOURS = 24;
+const SALT_ROUNDS = 10;
+
+function generateTempPassword(length = 12) {
+  return crypto.randomBytes(18).toString("base64url").slice(0, length);
+}
+
+function normalizeUsernamePart(s: string) {
+  return s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+async function generateUsername(first: string, last: string, school_id: string, trx: any) {
+  const baseUsername = `${normalizeUsernamePart(first)}.${normalizeUsernamePart(last)}.${school_id}`.slice(0, 50);
+
+  let username = baseUsername;
+  let suffix = 1;
+
+  while (true) {
+    const exists = await trx("tb_user").where({ username }).first();
+    if (!exists) return username;
+
+    suffix += 1;
+    username = `${baseUsername}.${suffix}`.slice(0, 50);
+  }
+}
+
+function validateSchoolId(raw: any) {
+  const schoolId = String(raw ?? "").trim();
+
+  const schoolIdPattern = /^\d{9}$/; // exactly 9 digits
+  if (!schoolIdPattern.test(schoolId)) {
+    throw new Error("School ID must be in the format YYYYXXXXX (9 digits), e.g. 2023XXXXX");
+  }
+
+  const yearPart = parseInt(schoolId.slice(0, 4), 10);
+  if (Number.isNaN(yearPart) || yearPart < 2000 || yearPart > 2099) {
+    throw new Error("School ID must start with a valid year (YYYY), e.g. 2023XXXXX");
+  }
+
+  return schoolId;
+}
+
+async function getActorScope(trx: any, action_user_id: string) {
+  const actorRoles = await trx("tb_user_group as ug")
+    .join("tb_group as g", "ug.group_id", "g.group_id")
+    .where("ug.user_id", action_user_id)
+    .select("g.name");
+
+  const roleSet = new Set(actorRoles.map((r: any) => r.name));
+  const isSystemAdmin = roleSet.has("system_admin");
+  const isFacultyAdmin = roleSet.has("faculty_admin");
+
+  if (!isSystemAdmin && !isFacultyAdmin) throw new Error("Forbidden");
+
+  let actorDept: string | null = null;
+
+  if (!isSystemAdmin && isFacultyAdmin) {
+    const actorFaculty = await trx("tb_faculty").where({ user_id: action_user_id }).first();
+    if (!actorFaculty) throw new Error("Faculty profile not found for faculty admin");
+    actorDept = actorFaculty.department_id;
+  }
+
+  return { isSystemAdmin, isFacultyAdmin, actorDept };
+}
+
+async function uniquenessChecks(trx: any, school_id: string, email: string) {
+  const existingSchool = await trx("tb_user").where({ school_id }).first();
+  if (existingSchool) throw new Error("School ID already exists");
+
+  const existingEmail = await trx("tb_user").where({ email }).first();
+  if (existingEmail) throw new Error("Email already exists");
+}
+
+/**
+ * POST /auth/provision/student
+ */
+export async function registerStudent(action_user_id: string, data: RegisterStudentDTO) {
+  return db.transaction(async (trx) => {
+    const school_id = validateSchoolId(data.school_id);
+
+    const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(trx, action_user_id);
+
+    // Validate required fields
+    if (!data.course_id || !data.year_level) {
+      throw new Error("course_id and year_level are required");
+    }
+
+    // Faculty admin can only create students inside their dept (via course.department_id)
+    if (isFacultyAdmin && !isSystemAdmin) {
+      const course = await trx("tb_course").where({ course_id: data.course_id }).first();
+      if (!course) throw new Error("Invalid course_id");
+      if (course.department_id !== actorDept) throw new Error("Cannot provision student outside your department");
+    }
+
+    await uniquenessChecks(trx, school_id, data.email);
+
+    // Role group
+    const group = await trx("tb_group").where({ name: "student" }).first();
+    if (!group) throw new Error("Role not found: student");
+
+    // Create user
+    const user_id = uuidv4();
+    const username = await generateUsername(data.first_name, data.last_name, school_id, trx);
+    const tempPassword = generateTempPassword();
+    const password_hash = await bcrypt.hash(tempPassword, SALT_ROUNDS);
+
+    await trx("tb_user").insert({
+      user_id,
+      school_id,
+      username,
+      first_name: data.first_name,
+      last_name: data.last_name,
+      email: data.email,
+      password_hash,
+      must_change_password: true,
+      is_active: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+      profile_photo_url: data.profile_photo_url ?? "/uploads/profile/student/student_default.png",
+    });
+
+    // Assign group
+    await trx("tb_user_group").insert({
+      user_id,
+      group_id: group.group_id,
+      created_at: new Date(),
+    });
+
+    // Create student profile
+    await trx("tb_student").insert({
+      student_id: uuidv4(),
+      user_id,
+      course_id: data.course_id,
+      year_level: data.year_level,
+      created_at: new Date(),
+    });
+
+    return {
+      user: { user_id, school_id, username, email: data.email, role: "student" },
+      tempPassword,
+    };
+  });
+}
+
+/**
+ * POST /auth/provision/faculty
+ */
+export async function registerFaculty(action_user_id: string, data: RegisterFacultyDTO) {
+  return db.transaction(async (trx) => {
+    const school_id = validateSchoolId(data.school_id);
+
+    const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(trx, action_user_id);
+
+    // Validate required fields
+    if (!data.department_id) throw new Error("department_id is required");
+
+    // Faculty admin can only create faculty inside their department
+    if (isFacultyAdmin && !isSystemAdmin) {
+      if (data.department_id !== actorDept) throw new Error("Cannot create faculty in another department");
+    }
+
+    await uniquenessChecks(trx, school_id, data.email);
+
+    // Role group
+    const group = await trx("tb_group").where({ name: "faculty" }).first();
+    if (!group) throw new Error("Role not found: faculty");
+
+    // Create user
+    const user_id = uuidv4();
+    const username = await generateUsername(data.first_name, data.last_name, school_id, trx);
+    const tempPassword = generateTempPassword();
+    const password_hash = await bcrypt.hash(tempPassword, SALT_ROUNDS);
+
+    await trx("tb_user").insert({
+      user_id,
+      school_id,
+      username,
+      first_name: data.first_name,
+      last_name: data.last_name,
+      email: data.email,
+      password_hash,
+      must_change_password: true,
+      is_active: true,
+      profile_photo_url: data.profile_photo_url ?? "/uploads/profile/faculty/faculty_default.png",
+      created_at: new Date(),
+      updated_at: new Date(),
+    });
+
+    // Assign group
+    await trx("tb_user_group").insert({
+      user_id,
+      group_id: group.group_id,
+      created_at: new Date(),
+    });
+
+    // Create faculty profile
+    await trx("tb_faculty").insert({
+      faculty_id: uuidv4(),
+      user_id,
+      department_id: data.department_id,
+      created_at: new Date(),
+    });
+
+    return {
+      user: { user_id, school_id, username, email: data.email, role: "faculty" },
+      tempPassword,
+    };
+  });
+}
+
+  
+
+export async function login(data: LoginDTO) {
+  
+  const user = await tb_user()
+    .where("username", data.identifier)
+    .orWhere("email", data.identifier)
+    .first();
+
+  if (!user) throw new Error("Invalid username/email or password");
+  if (user.is_active !== 1) throw new Error("User is deactivated");
+
+  const match = await bcrypt.compare(data.password, user.password_hash);
+  if (!match) throw new Error("Invalid username/email or password");
+
+  const token = crypto.randomBytes(32).toString("hex");
+  const expires_at = new Date(Date.now() + TOKEN_EXPIRY_HOURS * 60 * 60 * 1000);
+
+  await tb_auth_token().insert({
+    auth_token_id: uuidv4(),
+    user_id: user.user_id,
+    token,
+    expires_at,
+    created_at: new Date(),
+    updated_at: new Date(),
+  });
+
+  return {
+    token,
+    expires_at,
+    must_change_password: user.must_change_password === true,
+  };
+}
+
+export async function changePassword(data: {
+  user_id: string;
+  old_password: string;
+  new_password: string;
+}){
+  const user = await tb_user().where({ user_id: data.user_id }).first();
+  if(!user) throw new Error("User not found");
+
+  const match = await bcrypt.compare(data.old_password, user.password_hash);
+  if (!match) throw new Error("Password Incorrect");
+
+  const new_hash = await bcrypt.hash(data.new_password, SALT_ROUNDS);
+  
+  await tb_user().where({ user_id: data.user_id }).update({
+    password_hash: new_hash,
+    must_change_password: false, 
+    password_changed_at: new Date(),
+    updated_at: new Date(),
+  }); 
+  return { message: "Password changed successfully" };
+}
+
+
+export async function logout(token: string) {
+  const deleted = await db("tb_auth_token")
+    .where({ token })
+    .del();
+
+  if (!deleted) {
+    return { success: false, message: "Token not found or already logged out" };
+  }
+
+  return { success: true, message: "Logged out successfully" };
+}
+
+export async function logoutAll(user_id: string) {
+  const deleted = await db("tb_auth_token")
+    .where({ user_id })
+    .del();
+
+  return {
+    success: true,
+    message: "All sessions revoked",
+    sessions_revoked: deleted
+  };
+}

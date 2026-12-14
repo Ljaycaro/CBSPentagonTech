@@ -1,0 +1,85 @@
+import { FastifyReply, FastifyRequest } from "fastify";
+import * as AuthService from "./auth.service";
+import { LoginDTO, RegisterStudentDTO, RegisterFacultyDTO } from "./auth.type";
+
+export async function login(
+  req: FastifyRequest<{ Body: LoginDTO }>,
+  reply: FastifyReply
+) {
+  try {
+    const result = await AuthService.login(req.body);
+    return reply.send(result);
+  } catch (err: any) {
+    return reply.status(401).send({ error: err.message });
+  }
+}
+
+export async function regiterStudent(
+  req: FastifyRequest<{ Body: RegisterStudentDTO }>,
+  reply: FastifyReply
+) {
+  try {
+    const actor = (req as any).user?.user_id as string;
+    const result = await AuthService.registerStudent(actor, req.body);
+    return reply.status(201).send(result);
+  } catch (e: any) {
+    return reply.status(400).send({ error: e.message });
+  }
+}
+
+export async function registerFaculty(
+  req: FastifyRequest<{ Body: RegisterFacultyDTO }>,
+  reply: FastifyReply
+) {
+  try {
+    const actor = (req as any).user?.user_id as string;
+    const result = await AuthService.registerFaculty(actor, req.body);
+    return reply.status(201).send(result);
+  } catch (e: any) {
+    return reply.status(400).send({ error: e.message });
+  }
+}
+
+export async function changePassword(
+  req: FastifyRequest<{ Body: { old_password: string; new_password: string } }>,
+  reply: FastifyReply
+) {
+  try {
+    const user_id = (req as any).user?.user_id as string;
+    if (!user_id) return reply.status(401).send({ error: "Unauthorized" });
+
+    const result = await AuthService.changePassword({
+      user_id,
+      old_password: req.body.old_password,
+      new_password: req.body.new_password,
+    });
+
+    return reply.send(result); // or { success: true }
+  } catch (err: any) {
+    return reply.status(400).send({ error: err.message });
+  }
+}
+
+export async function logout(req: FastifyRequest, reply: FastifyReply) {
+  try {
+    const token = (req as any).auth?.token as string;
+    if (!token) return reply.status(401).send({ error: "Unauthorized" });
+
+    const result = await AuthService.logout(token);
+    return reply.send(result);
+  } catch (err: any) {
+    return reply.status(400).send({ error: err.message });
+  }
+}
+
+export async function logoutAll(req: FastifyRequest, reply: FastifyReply) {
+  try {
+    const user_id = (req as any).user?.user_id as string;
+    if (!user_id) return reply.status(401).send({ error: "Unauthorized" });
+
+    const result = await AuthService.logoutAll(user_id);
+    return reply.send(result);
+  } catch (err: any) {
+    return reply.status(400).send({ error: err.message });
+  }
+}
