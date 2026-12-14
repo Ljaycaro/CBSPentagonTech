@@ -1,2 +1,16 @@
 /cbs-backend-java
 /cbs-web
+
+# Dependencies & build output
+node_modules/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Environment files (secrets) - commit .env.example instead
+.env
+.env.*
+!.env.example
