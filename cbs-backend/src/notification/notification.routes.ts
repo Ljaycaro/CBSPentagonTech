@@ -1,29 +1,30 @@
 import { FastifyInstance } from "fastify";
 import {
   getNotifications,
+  getUnreadNotifications,
   createNotificationHandler,
   markNotificationRead,
-  clearNotifications
+  clearNotifications,
 } from "./notification.controller";
-import { requireAuth } from "../auth/auth.middleware" // adjust path
+import { requireAuth } from "../auth/auth.middleware";
 
+// Every route acts on the logged-in user's own notifications only.
 export default async function notificationRoutes(app: FastifyInstance) {
+  app.get("/notifications", { preHandler: requireAuth }, getNotifications);
 
-  app.get("/notifications", {
-    preHandler: requireAuth,
-    handler: getNotifications,
-  });
-  app.post("/notifications", {
-    preHandler: requireAuth,
-    handler: createNotificationHandler,
-  });
-  app.get("/notifications/unread", {
-    preHandler: requireAuth,
-    handler: markNotificationRead,
-  });
+  app.get("/notifications/unread", { preHandler: requireAuth }, getUnreadNotifications);
 
-  app.delete("/notifications/:notification_id/read", {
-    preHandler: requireAuth,
-    handler: clearNotifications,
-  });
+  app.post<{ Body: { affected_user?: string; message?: string; notification_type?: string } }>(
+    "/notifications",
+    { preHandler: requireAuth },
+    createNotificationHandler
+  );
+
+  app.patch<{ Params: { notification_id: string } }>(
+    "/notifications/:notification_id/read",
+    { preHandler: requireAuth },
+    markNotificationRead
+  );
+
+  app.delete("/notifications", { preHandler: requireAuth }, clearNotifications);
 }

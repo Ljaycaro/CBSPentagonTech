@@ -1,53 +1,15 @@
 import db from "../../db";
 import { AppointmentFeedback } from "../../dto/feedbackDto";
-
-function parsePage(q: any) {
-  const page = Math.max(1, parseInt(q?.page ?? "1", 10));
-  const limit = Math.min(50, Math.max(1, parseInt(q?.limit ?? "64", 10))); // cards per page
-  const date = q?.date ?? "";
-  return { page, limit, offset: (page - 1) * limit, date };
-}
-
-async function getActorScope(user_id: string) {
-  const roles = await db("tb_user_group as ug")
-    .join("tb_group as g", "ug.group_id", "g.group_id")
-    .where("ug.user_id", user_id)
-    .select("g.name");
-
-  const roleSet = new Set(roles.map((r: any) => r.name));
-  const isSystemAdmin = roleSet.has("system_admin");
-  const isFacultyAdmin = roleSet.has("faculty_admin");
-
-  if (!isSystemAdmin && !isFacultyAdmin) throw new Error("Forbidden");
-
-  let actorDept: string | null = null;
-  if (!isSystemAdmin && isFacultyAdmin) {
-    const actorFaculty = await db("tb_faculty").where({ user_id }).first();
-    if (!actorFaculty) throw new Error("Faculty profile not found for faculty admin");
-    actorDept = actorFaculty.department_id;
-  }
-
-  return { isSystemAdmin, isFacultyAdmin, actorDept };
-}
-
-function dateRangeWhere(qb: any, range: string) {
-  // Uses MySQL date arithmetic
-  // - today: DATE(date_given) = CURDATE()
-  // - week: last 7 days including today
-  // - month: last 30 days including today
-  if (range === "today") {
-    qb.andWhereRaw("DATE(f.date_given) = CURDATE()");
-  } else if (range === "week") {
-    qb.andWhereRaw("f.date_given >= DATE_SUB(NOW(), INTERVAL 7 DAY)");
-  } else if (range === "month") {
-    qb.andWhereRaw("f.date_given >= DATE_SUB(NOW(), INTERVAL 30 DAY)");
-  }
-}
+import { getActorContext, isOutsideScope } from "../../auth/auth.middleware";
+import { parseDate, parsePage } from "../../utils/pagination";
+import { badRequest, forbidden, notFound } from "../../utils/http-error";
 
 export async function listFeedbacks(actor: any, q: any) {
-  const { page, limit, offset, date } = parsePage(q);
+  // The old code defaulted to 64 but capped at 50, so the default silently became 50.
+  const { page, limit, offset } = parsePage(q, { defaultLimit: 64, maxLimit: 64 });
+  const date = parseDate(q?.date); // YYYY-MM-DD
   const search = String(q?.search ?? "").trim();
-  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
+  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorContext(actor.user_id);
 
   const base = db("tb_feedback as f")
     .join("tb_appointment as a", "f.appointment_id", "a.appointment_id")
@@ -132,27 +94,28 @@ export async function listFeedbacks(actor: any, q: any) {
 }
 
 // Optional: requires tb_feedback.is_visible column
-export async function setFeedbackVisibility(actor: any, feedback_id: string, is_visible: boolean) {
-  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
+export async function setFeedbackVisibility(actor: any, feedback_id: string, is_visible: unknown) {
+  if (typeof is_visible !== "boolean") throw badRequest("is_visible must be true or false");
+
+  const ctx = await getActorContext(actor.user_id);
 
   const hasVisible = await db.schema.hasColumn("tb_feedback", "is_visible");
   if (!hasVisible) {
     throw new Error("Feedback visibility is not supported yet (tb_feedback.is_visible missing).");
   }
 
-  if (isFacultyAdmin && !isSystemAdmin) {
-    const row = await db("tb_feedback as f")
-      .join("tb_appointment as a", "f.appointment_id", "a.appointment_id")
-      .join("tb_student as s", "a.student_id", "s.student_id")
-      .join("tb_course as c", "s.course_id", "c.course_id")
-      .join("tb_department as d", "c.department_id", "d.department_id")
-      .where("f.feedback_id", feedback_id)
-      .select("d.department_id")
-      .first();
+  // Look the feedback up for everyone so a bad id returns 404 instead of a false "success".
+  const row = await db("tb_feedback as f")
+    .join("tb_appointment as a", "f.appointment_id", "a.appointment_id")
+    .join("tb_student as s", "a.student_id", "s.student_id")
+    .join("tb_course as c", "s.course_id", "c.course_id")
+    .where("f.feedback_id", feedback_id)
+    .select("c.department_id")
+    .first();
 
-    if (!row) throw new Error("Feedback not found");
-    if (row.department_id !== actorDept) throw new Error("Forbidden");
-  }
+  if (!row) throw notFound("Feedback not found");
+  // faculty_admin may only manage feedback within their department
+  if (isOutsideScope(ctx, row.department_id)) throw forbidden();
 
   await db("tb_feedback")
     .where({ feedback_id })

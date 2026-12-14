@@ -13,7 +13,11 @@ export interface Notification {
   created_at: Date;
 }
 
-// In-memory store
+export const NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set(["booking", "feedback", "system"]);
+
+// In-memory store.
+// NOTE: notifications are lost when the server restarts and are not shared
+// between multiple server instances. Move to a database table before scaling out.
 const notifications: Notification[] = [];
 
 export function createNotification(data: {
@@ -36,14 +40,18 @@ export function createNotification(data: {
   return notif;
 }
 
-export function getUserNotifications(user_id: string) {
+export function getUserNotifications(user_id: string, opts: { unreadOnly?: boolean } = {}) {
   return notifications
-    .filter(n => n.affected_user === user_id)
+    .filter(n => n.affected_user === user_id && (!opts.unreadOnly || n.status === "unread"))
     .sort((a, b) => b.created_at.getTime() - a.created_at.getTime());
 }
 
-export function markAsRead(notification_id: string) {
-  const notif = notifications.find(n => n.notification_id === notification_id);
+/** Marks a notification as read. Only its recipient may do this. */
+export function markAsRead(notification_id: string, user_id: string) {
+  const notif = notifications.find(
+    n => n.notification_id === notification_id && n.affected_user === user_id
+  );
+  // Same error whether it doesn't exist or belongs to someone else, so ids can't be probed.
   if (!notif) throw new Error("Notification not found");
 
   notif.status = "read";

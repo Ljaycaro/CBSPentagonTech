@@ -1,4 +1,6 @@
 import db from "../../db";
+import { parsePage } from "../../utils/pagination";
+import { nowLocalTime, todayLocal } from "../../utils/date";
 import { v4 as uuidv4 } from "uuid";
 import { createNotification } from "../../notification/notification.services";
 
@@ -9,11 +11,6 @@ const FEEDBACK_TARGET_STATUSES = new Set(["completed", "finished"]);
 const SLOT_MINUTES = 30;
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function parsePage(q: any) {
-  const page = Math.max(1, parseInt(q?.page ?? "1", 10));
-  const limit = Math.min(100, Math.max(1, parseInt(q?.limit ?? "20", 10)));
-  return { page, limit, offset: (page - 1) * limit };
-}
 
 function formatDateOnly(value: Date) {
   return value.toISOString().slice(0, 10);
@@ -162,6 +159,7 @@ async function getFaculty(faculty_id: string) {
     .select(
       "f.faculty_id",
       "f.user_id",
+      "u.is_active",
       "u.first_name",
       "u.last_name",
       "u.profile_photo_url",
@@ -555,13 +553,16 @@ export async function bookAppointment(
     throw new Error(`Appointments must be booked in ${SLOT_MINUTES}-minute slots`);
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-  const currentTime = `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}:00`;
+  // Both in local time. Previously the date was UTC but the time was local, so
+  // between 00:00 and 08:00 (UTC+8) past slots from earlier "today" could be booked.
+  const today = todayLocal();
+  const currentTime = nowLocalTime();
   if (date < today || (date === today && time_start <= currentTime)) {
     throw new Error("Cannot book an appointment in the past");
   }
 
   const faculty = await getFaculty(faculty_id);
+  if (!faculty.is_active) throw new Error("Faculty is no longer available for booking");
   const targetDate = new Date(`${date}T00:00:00`);
   const weekday = WEEKDAY_LABELS[targetDate.getDay()];
 
@@ -575,46 +576,54 @@ export async function bookAppointment(
     throw new Error("Selected time is not within the faculty available schedule");
   }
 
-  const facultyConflict = await db("tb_appointment")
-    .where({ faculty_id, date })
-    .whereNotIn("status", NON_BLOCKING_STATUSES)
-    .andWhere((qb: any) => {
-      qb.where("time_start", "<", time_end).andWhere("time_end", ">", time_start);
-    })
-    .first();
-
-  if (facultyConflict) {
-    throw new Error("Selected time slot is no longer available");
-  }
-
-  const studentConflict = await db("tb_appointment")
-    .where({ student_id: actorStudent.student_id, date })
-    .whereNotIn("status", NON_BLOCKING_STATUSES)
-    .andWhere((qb: any) => {
-      qb.where("time_start", "<", time_end).andWhere("time_end", ">", time_start);
-    })
-    .first();
-
-  if (studentConflict) {
-    throw new Error("You already have another appointment that overlaps this time slot");
-  }
-
   const appointment_id = uuidv4();
 
-  await db("tb_appointment").insert({
-    appointment_id,
-    faculty_id,
-    student_id: actorStudent.student_id,
-    date,
-    time_start,
-    time_end,
-    status: "pending",
-    topic,
-    reason,
-    notes: null,
-    priority: "medium",
-    created_at: new Date(),
-    updated_at: new Date(),
+  // Check-then-insert must be atomic: without a lock two students could both
+  // pass the conflict checks and book the same slot. Locking the faculty and
+  // student rows serializes concurrent bookings for either of them.
+  await db.transaction(async (trx) => {
+    await trx("tb_faculty").where({ faculty_id }).forUpdate().first();
+    await trx("tb_student").where({ student_id: actorStudent.student_id }).forUpdate().first();
+
+    const facultyConflict = await trx("tb_appointment")
+      .where({ faculty_id, date })
+      .whereNotIn("status", NON_BLOCKING_STATUSES)
+      .andWhere((qb: any) => {
+        qb.where("time_start", "<", time_end).andWhere("time_end", ">", time_start);
+      })
+      .first();
+
+    if (facultyConflict) {
+      throw new Error("Selected time slot is no longer available");
+    }
+
+    const studentConflict = await trx("tb_appointment")
+      .where({ student_id: actorStudent.student_id, date })
+      .whereNotIn("status", NON_BLOCKING_STATUSES)
+      .andWhere((qb: any) => {
+        qb.where("time_start", "<", time_end).andWhere("time_end", ">", time_start);
+      })
+      .first();
+
+    if (studentConflict) {
+      throw new Error("You already have another appointment that overlaps this time slot");
+    }
+
+    await trx("tb_appointment").insert({
+      appointment_id,
+      faculty_id,
+      student_id: actorStudent.student_id,
+      date,
+      time_start,
+      time_end,
+      status: "pending",
+      topic,
+      reason,
+      notes: null,
+      priority: "medium",
+      created_at: new Date(),
+      updated_at: new Date(),
+    });
   });
 
   // notify faculty about the new appointment 

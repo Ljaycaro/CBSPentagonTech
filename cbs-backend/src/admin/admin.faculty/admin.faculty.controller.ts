@@ -1,51 +1,55 @@
-import { FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import * as S from "./admin.faculty.service";
+import { parsePage } from "../../utils/pagination";
+import { sendError } from "../../utils/http-error";
 
-export async function listFaculty(req: FastifyRequest, reply: FastifyReply) {
-  const actor_user_id = (req as any).user.user_id as string;
+export async function listFaculty(
+  req: FastifyRequest<{ Querystring: { search?: string; page?: string; limit?: string } }>,
+  reply: FastifyReply
+) {
+  try {
+    const actor_user_id = (req as any).user.user_id as string;
+    const { page, limit } = parsePage(req.query);
 
-  const { search = "", page = "1", limit = "20", total = 0 } = (req.query as any) ?? {};
+    const result = await S.listFaculty(actor_user_id, {
+      search: String(req.query?.search ?? ""),
+      page,
+      limit,
+    });
 
-  const result = await S.listFaculty(actor_user_id, {
-    search: String(search),
-    page: Math.max(1, parseInt(page, 10) || 1),
-    limit: Math.min(100, Math.max(1, parseInt(limit, 10) || 20)),
-    total : Math.max(0, total)
-  });
-
-  return reply.send(result);
+    return reply.send(result);
+  } catch (err) {
+    return sendError(reply, err);
+  }
 }
 
 export async function facultyOverview(
-  req: FastifyRequest<{ Params: { faculty_id: string } }>,
+  req: FastifyRequest<{ Params: { faculty_id: string }; Querystring: { month?: string } }>,
   reply: FastifyReply
 ) {
-  const actor_user_id = (req as any).user.user_id as string;
-  const faculty_id = req.params.faculty_id;
-
-  const { month } = (req.query as any) ?? {};
-
-  const result = await S.getFacultyOverview(
-    actor_user_id,
-    faculty_id,
-    month ? String(month) : undefined
-  );
-
-  return reply.send(result);
+  try {
+    const actor_user_id = (req as any).user.user_id as string;
+    const result = await S.getFacultyOverview(actor_user_id, req.params.faculty_id, req.query?.month);
+    return reply.send(result);
+  } catch (err) {
+    return sendError(reply, err);
+  }
 }
 
 export async function removeFaculty(
-  req: FastifyRequest<{Params: { faculty_id: string }; Body: {confirm? : boolean;}}>,
-  reply: FastifyReply){
+  req: FastifyRequest<{ Params: { faculty_id: string }; Body: { confirm?: boolean } }>,
+  reply: FastifyReply
+) {
+  try {
     const actor_user_id = (req as any).user.user_id as string;
-    const { faculty_id } = req.params;
 
-   const confirm = Boolean((req.body as any)?.confirm); 
-    if (!confirm) {
+    if (req.body?.confirm !== true) {
       return reply.status(400).send({ error: "Confirmation required to remove faculty" });
     }
 
-    const result =await S.removeFaculty(actor_user_id, faculty_id);
-
-    return reply.send({result});
+    const result = await S.removeFaculty(actor_user_id, req.params.faculty_id);
+    return reply.send({ result });
+  } catch (err) {
+    return sendError(reply, err);
   }
+}

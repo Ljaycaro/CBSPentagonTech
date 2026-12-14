@@ -1,4 +1,6 @@
 import db from "../../db";
+import { parsePage } from "../../utils/pagination";
+import { addDays, nowLocalTime, todayLocal, toDateKey } from "../../utils/date";
 
 // --- Interfaces ---
 
@@ -94,11 +96,6 @@ const SLOT_MINUTES = 30;
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const NON_BLOCKING_STATUSES = ["rejected", "cancelled"];
 
-function parsePage(q: any) {
-  const page = Math.max(1, parseInt(q?.page ?? "1", 10));
-  const limit = Math.min(100, Math.max(1, parseInt(q?.limit ?? "20", 10)));
-  return { page, limit, offset: (page - 1) * limit };
-}
 
 function formatDateOnly(value: Date): string {
   return value.toISOString().slice(0, 10);
@@ -210,6 +207,8 @@ async function getFacultyBase(faculty_id: string): Promise<FacultyRow> {
     .join("tb_user as u", "f.user_id", "u.user_id")
     .join("tb_department as d", "f.department_id", "d.department_id")
     .where("f.faculty_id", faculty_id)
+    // deactivated (removed) faculty can't be viewed or booked
+    .andWhere("u.is_active", true)
     .select(
       "f.faculty_id",
       "f.user_id",
@@ -240,28 +239,40 @@ async function getFacultyAttributes(user_id: string): Promise<FacultyAttributes>
   return attributes;
 }
 
+const NEXT_SLOT_LOOKAHEAD_DAYS = 30;
+
 async function findNextAvailableSlot(faculty_id: string): Promise<NextAvailableSlot | null> {
   const schedules = await db("tb_available_schedule").where({ faculty_id });
   if (!schedules.length) return null;
 
-  const today = new Date();
-  for (let offset = 0; offset < 30; offset += 1) {
-    const date = new Date(today);
-    date.setDate(today.getDate() + offset);
-    const dateStr = formatDateOnly(date);
-    const weekday = WEEKDAY_LABELS[date.getDay()];
-    
+  const today = todayLocal();
+  const currentTime = nowLocalTime();
+  const lastDay = addDays(today, NEXT_SLOT_LOOKAHEAD_DAYS - 1);
+
+  // One query for the whole window instead of one query per day (up to 30 per faculty).
+  const upcoming = await db("tb_appointment")
+    .where({ faculty_id })
+    .whereBetween("date", [today, lastDay])
+    .whereNotIn("status", NON_BLOCKING_STATUSES)
+    .select("date", "time_start", "time_end");
+
+  for (let offset = 0; offset < NEXT_SLOT_LOOKAHEAD_DAYS; offset += 1) {
+    // Local calendar date: toISOString() gave the UTC date, i.e. the wrong day before 08:00 in UTC+8.
+    const dateStr = addDays(today, offset);
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const weekday = WEEKDAY_LABELS[new Date(y, m - 1, d).getDay()];
+
     const daySchedules = schedules.filter((row) => row.available_day === weekday);
     if (!daySchedules.length) continue;
 
-    const appointments = await db("tb_appointment")
-      .where({ faculty_id, date: dateStr })
-      .whereNotIn("status", NON_BLOCKING_STATUSES);
+    const appointments = upcoming.filter((app) => toDateKey(app.date) === dateStr);
 
     for (const schedule of daySchedules) {
       const slots = generateSlots(schedule.available_time_start, schedule.available_time_end);
       for (const slot of slots) {
-        const blocked = appointments.some((app) => 
+        // today's slots that have already started aren't "available"
+        if (dateStr === today && slot.time_start <= currentTime) continue;
+        const blocked = appointments.some((app) =>
           overlaps(app.time_start, app.time_end, slot.time_start, slot.time_end)
         );
         if (!blocked) {
@@ -287,7 +298,9 @@ export async function listFaculties(actor_user_id: string, q: any): Promise<List
 
   const base = db("tb_faculty as f")
     .join("tb_user as u", "f.user_id", "u.user_id")
-    .join("tb_department as d", "f.department_id", "d.department_id");
+    .join("tb_department as d", "f.department_id", "d.department_id")
+    // deactivated (removed) faculty shouldn't be offered to students
+    .where("u.is_active", true);
 
   if (q?.department_id) base.where("d.department_id", q.department_id);
   if (search) {
@@ -356,11 +369,9 @@ export async function getFacultyAvailability(
   const schedules = await db("tb_available_schedule").where({ faculty_id });
 
   const monthDates: Array<{ date: string; day_label: string; available_slot_count: number; slots: Slot[] }> = [];
-  const today = formatDateOnly(new Date());
-  
-  // Use local time for comparison to ensure "today's" expired slots are filtered
-  const now = new Date();
-  const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`;
+  // Local date/time (formatDateOnly(new Date()) returned the UTC date).
+  const today = todayLocal();
+  const currentTime = nowLocalTime();
 
   for (let cursor = new Date(start); cursor < end; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
     const dateStr = formatDateOnly(cursor);

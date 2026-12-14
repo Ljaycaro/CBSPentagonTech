@@ -1,28 +1,7 @@
-import db from "../../db"
+import db from "../../db";
+import { getActorContext } from "../../auth/auth.middleware";
+import { parseMonth } from "../../utils/pagination";
 
-async function getActorContext(actor_user_id: string){
-    const roles = await db("tb_user_group as ug")
-    .join("tb_group as g", "ug.group_id", "=", "g.group_id")
-    .where("ug.user_id", actor_user_id)
-    .select("g.name")
-
-    const roleSet = new Set(roles.map((r: any) => r.name));
-    const isSystemAdmin = roleSet.has("system_admin");
-    const isFacultyAdmin = roleSet.has("faculty_admin");
-
-    if (!isSystemAdmin && !isFacultyAdmin) {
-        throw new Error("Forbidden");
-    }
-
-    let actorDept: string | null = null;
-    if (!isSystemAdmin) {
-        const fac = await db("tb_faculty").where({user_id: actor_user_id}).first();
-        actorDept = fac?.department_id ?? null;
-        if (!actorDept) throw new Error("Faculty admin department not found");
-    }
-
-    return { isSystemAdmin, actorDept};
-}
 function monthRange(month?: string) {
   // month = "YYYY-MM"
   // if not provided, use current month
@@ -35,7 +14,8 @@ function monthRange(month?: string) {
 
   return { start, end, labelMonth: `${y}-${String(m + 1).padStart(2, "0")}` };
 }
-export async function getDashboard(actor_user_id: string, month?: string) {
+export async function getDashboard(actor_user_id: string, rawMonth?: string) {
+  const month = parseMonth(rawMonth); // rejects malformed input that used to produce NaN dates
   const { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
   const { start, end, labelMonth } = monthRange(month);
 

@@ -1,39 +1,14 @@
 import db from "../../db";
-
-function parsePage(q: any) {
-  const page = Math.max(1, parseInt(q?.page ?? "1", 10));
-  const limit = Math.min(50, Math.max(1, parseInt(q?.limit ?? "20", 10)));
-  return { page, limit, offset: (page - 1) * limit };
-}
-
-async function getActorScope(user_id: string) {
-  const roles = await db("tb_user_group as ug")
-    .join("tb_group as g", "ug.group_id", "g.group_id")
-    .where("ug.user_id", user_id)
-    .select("g.name");
-
-  const roleSet = new Set(roles.map((r: any) => r.name));
-  const isSystemAdmin = roleSet.has("system_admin");
-  const isFacultyAdmin = roleSet.has("faculty_admin");
-
-  if (!isSystemAdmin && !isFacultyAdmin) throw new Error("Forbidden");
-
-  let actorDept: string | null = null;
-  if (!isSystemAdmin && isFacultyAdmin) {
-    const actorFaculty = await db("tb_faculty").where({ user_id }).first();
-    if (!actorFaculty) throw new Error("Faculty profile not found for faculty admin");
-    actorDept = actorFaculty.department_id;
-  }
-
-  return { isSystemAdmin, isFacultyAdmin, actorDept };
-}
+import { getActorContext } from "../../auth/auth.middleware";
+import { parseMonth, parsePage } from "../../utils/pagination";
+import { forbidden, notFound } from "../../utils/http-error";
 
 export async function listStudents(actor: any, q: any) {
-  const { page, limit, offset } = parsePage(q);
+  const { page, limit, offset } = parsePage(q, { maxLimit: 50 });
   const search = String(q?.search ?? "").trim();
   const sort = String(q?.sort ?? "latest").toLowerCase(); // az, za, latest, oldest
 
-  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
+  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorContext(actor.user_id);
 
   const base = db("tb_student as s")
     .join("tb_user as u", "s.user_id", "u.user_id")
@@ -92,7 +67,7 @@ export async function listStudents(actor: any, q: any) {
 }
 
 // export async function countStudents(){
-//   const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
+//   const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorContext(actor.user_id);
 
 //   const base = db("tb_student as s")
 //     .join("tb_user as u", "s.user_id", "u.user_id")
@@ -122,8 +97,9 @@ export async function listStudents(actor: any, q: any) {
 //   base.count();
 // }
 
-export async function studentOverview(actor: any, student_id: string, month?: string) {
-  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
+export async function studentOverview(actor: any, student_id: string, rawMonth?: string) {
+  const month = parseMonth(rawMonth);
+  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorContext(actor.user_id);
 
   // Student profile + joins
   const student = await db("tb_student as s")
@@ -150,11 +126,11 @@ export async function studentOverview(actor: any, student_id: string, month?: st
     )
     .first();
 
-  if (!student) throw new Error("Student not found");
+  if (!student) throw notFound("Student not found");
 
   // Scope: faculty_admin cannot open student outside their department
   if (isFacultyAdmin && !isSystemAdmin) {
-    if (student.department_id !== actorDept) throw new Error("Forbidden");
+    if (student.department_id !== actorDept) throw forbidden();
   }
 
   // Attributes (gender, age, contact, etc.)

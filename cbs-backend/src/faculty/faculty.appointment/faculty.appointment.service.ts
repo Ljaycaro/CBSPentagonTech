@@ -1,4 +1,5 @@
 import db from "../../db";
+import { parsePage } from "../../utils/pagination";
 
 const UPCOMING_ACCEPTED_STATUSES = ["accepted", "confirmed"];
 const APPOINTMENT_PRIORITIES = new Set(["low", "medium", "high"]);
@@ -14,11 +15,6 @@ const APPOINTMENT_STATUSES = new Set([
   "in_progress",
 ]);
 
-function parsePage(q: any) {
-  const page = Math.max(1, parseInt(q?.page ?? "1", 10));
-  const limit = Math.min(100, Math.max(1, parseInt(q?.limit ?? "20", 10)));
-  return { page, limit, offset: (page - 1) * limit };
-}
 
 async function getActorFaculty(actor_user_id: string) {
   const faculty = await db("tb_faculty as f")
@@ -426,7 +422,7 @@ export async function reviewAppointment(
   body: { action?: string; status?: string; notes?: string | null }
 ) {
   const actorFaculty = await getActorFaculty(actor_user_id);
-  const status = resolveDecisionStatus(body.action ?? body.status ?? "");
+  const status = resolveDecisionStatus(body?.action ?? body?.status ?? "");
 
   const appointment = await db("tb_appointment")
     .where({
@@ -443,9 +439,10 @@ export async function reviewAppointment(
 
   await db("tb_appointment")
     .where({ appointment_id })
+    // only overwrite notes when the faculty actually sent some
     .update({
       status,
-      notes: body.notes ?? null,
+      ...(body?.notes !== undefined ? { notes: body.notes } : {}),
       updated_at: new Date(),
     });
 
@@ -462,7 +459,7 @@ export async function updateAppointmentPriority(
   body: { priority?: string }
 ) {
   const actorFaculty = await getActorFaculty(actor_user_id);
-  const priority = normalizePriority(body.priority ?? "");
+  const priority = normalizePriority(body?.priority ?? "");
 
   const appointment = await db("tb_appointment")
     .where({

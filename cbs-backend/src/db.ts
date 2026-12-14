@@ -13,11 +13,14 @@ const db = knex({
     port: process.env.DB_PORT ? parseInt(process.env.DB_PORT) : 3306,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
+    database: process.env.DB_NAME,
+    // Return DATE columns as plain "YYYY-MM-DD" strings. Without this, mysql2
+    // turns them into JS Dates at local midnight, which serialize to the
+    // *previous* day in UTC (e.g. 2026-03-03 -> "2026-03-02T16:00:00.000Z" in UTC+8).
+    typeCast(field: any, next: () => unknown) {
+      return field.type === "DATE" ? field.string() : next();
+    },
   },
-  migrations: {
-    directory: process.env.NODE_ENV === 'production' ? './migrations' : './migrations'
-  }
 });
 
 export default db;
@@ -42,8 +45,8 @@ export interface UserModel {
 export const tb_user = () => db<UserModel>('tb_user');
 
 export interface tb_auth_token {
-  auth_token_id?: string; // 
-  user_id: string;        // 
+  auth_token_id?: string;
+  user_id: string;
   token: string;
   expires_at: Date;
   created_at?: Date;

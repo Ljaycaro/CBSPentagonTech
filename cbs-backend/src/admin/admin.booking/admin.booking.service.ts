@@ -1,46 +1,23 @@
 import db from "../../db";
-
-function parsePage(q: any) {
-  const page = Math.max(1, parseInt(q?.page ?? "1", 10));
-  const limit = Math.min(parseInt(q?.limit ?? "64", 10) ?? 64, 64);
-  const date = q?.date ? String(q.date).trim() : "";
-  return { page, limit, offset: (page - 1) * limit, date };
-}
-
-async function getActorScope(user_id: string) {
-  const roles = await db("tb_user_group as ug")
-    .join("tb_group as g", "ug.group_id", "g.group_id")
-    .where("ug.user_id", user_id)
-    .select("g.name");
-
-  const roleSet = new Set(roles.map((r: any) => r.name));
-  const isSystemAdmin = roleSet.has("system_admin");
-  const isFacultyAdmin = roleSet.has("faculty_admin");
-
-  if (!isSystemAdmin && !isFacultyAdmin) throw new Error("Forbidden");
-
-  let actorDept: string | null = null;
-  if (!isSystemAdmin && isFacultyAdmin) {
-    const actorFaculty = await db("tb_faculty").where({ user_id }).first();
-    if (!actorFaculty) throw new Error("Faculty profile not found for faculty admin");
-    actorDept = actorFaculty.department_id;
-  }
-
-  return { isSystemAdmin, isFacultyAdmin, actorDept };
-}
+import { getActorContext, isOutsideScope } from "../../auth/auth.middleware";
+import { parseDate, parseMonth, parsePage } from "../../utils/pagination";
+import { addDays, toDateKey } from "../../utils/date";
+import { badRequest, forbidden, notFound } from "../../utils/http-error";
 
 const ALLOWED_STATUS = new Set(["pending", "confirmed", "cancelled", "rescheduled", "completed", "finished", "in_progress"]);
 
 export async function listBookings(actor: any, q: any) {
-  const { page, limit, offset, date} = parsePage(q);
+  // limit defaults to 64 and is capped at 64 (calendar views fetch a whole month)
+  const { page, limit, offset } = parsePage(q, { defaultLimit: 64, maxLimit: 64 });
+  const date = parseDate(q?.date); // YYYY-MM-DD
 
   const search = String(q?.search ?? "").trim();
   const status = q?.status ? String(q.status).trim().toLowerCase() : "";
   const priority = q?.priority ? String(q.priority).trim().toLowerCase() : ""; // low|medium|high (supports legacy urgent|normal)
   const sort = String(q?.sort ?? "latest").toLowerCase(); // az|za|latest|oldest
-  const month = q?.month ? String(q.month).trim() : ""; // YYYY-MM
+  const month = parseMonth(q?.month); // YYYY-MM
 
-  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
+  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorContext(actor.user_id);
 
   // Build base query (joins for names and dept scope)
   const base = db("tb_appointment as a")
@@ -83,7 +60,7 @@ export async function listBookings(actor: any, q: any) {
 
   // Filters
   if (status) {
-    if (!ALLOWED_STATUS.has(status)) throw new Error("Invalid status filter");
+    if (!ALLOWED_STATUS.has(status)) throw badRequest("Invalid status filter");
     base.andWhere("a.status", status);
   }
 
@@ -95,7 +72,7 @@ export async function listBookings(actor: any, q: any) {
     } else if (priority === "normal") {
       base.andWhere("a.priority", "medium");
     } else {
-      throw new Error("Invalid priority filter (use low|medium|high)");
+      throw badRequest("Invalid priority filter (use low|medium|high)");
     }
   }
 
@@ -173,20 +150,17 @@ export async function listBookings(actor: any, q: any) {
 }
 
 export async function listPriorities(actor: any, q: any) {
-  const startDay = q?.start_date ? String(q.start_date).trim() : "";
-  if (!startDay) throw new Error("start_date query parameter is required");
-  
+  const startDay = parseDate(q?.start_date);
+  if (!startDay) throw badRequest("start_date query parameter is required");
+
   // Validate and cap the number of days (default 7, max 42)
-  const numberOfDays = Math.min(Math.max(1, Number(q?.number_of_days ?? 7)), 42);
+  const numberOfDays = Math.min(Math.max(1, parseInt(String(q?.number_of_days ?? ""), 10) || 7), 42);
 
-  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
+  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorContext(actor.user_id);
 
-  // Calculate the end date for the query range
-  const startDate = new Date(startDay);
-  const endDate = new Date(startDate);
-  endDate.setDate(startDate.getDate() + (numberOfDays - 1));
-
-  const endDateStr = endDate.toISOString().split('T')[0];
+  // Calculate the end date for the query range.
+  // Done on YYYY-MM-DD strings: toISOString() shifted every day back by one in UTC+8.
+  const endDateStr = addDays(startDay, numberOfDays - 1);
 
   // 1. Build Query
   const query = db("tb_appointment as a")
@@ -213,10 +187,8 @@ export async function listPriorities(actor: any, q: any) {
   const statsMap: Record<string, any> = {};
   
   for (let i = 0; i < numberOfDays; i++) {
-    const d = new Date(startDate);
-    d.setDate(startDate.getDate() + i);
-    const dateStr = d.toISOString().split('T')[0];
-    
+    const dateStr = addDays(startDay, i);
+
     statsMap[dateStr] = {
       date: dateStr,
       high: 0,
@@ -228,10 +200,8 @@ export async function listPriorities(actor: any, q: any) {
 
   // Fill map with DB results
   results.forEach((row: any) => {
-    const dateStr = row.date instanceof Date 
-      ? row.date.toISOString().split('T')[0] 
-      : String(row.date);
-      
+    const dateStr = toDateKey(row.date);
+
     if (statsMap[dateStr]) {
       const priority = String(row.priority).toLowerCase();
       const count = Number(row.count);
@@ -256,31 +226,29 @@ export async function updateBookingStatus(
   appointment_id: string,
   body: { status: string; notes?: string | null }
 ) {
-  const status = String(body.status ?? "").trim().toLowerCase();
-  if (!ALLOWED_STATUS.has(status)) throw new Error("Invalid status");
+  const status = String(body?.status ?? "").trim().toLowerCase();
+  if (!ALLOWED_STATUS.has(status)) throw badRequest("Invalid status");
 
-  const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(actor.user_id);
+  const ctx = await getActorContext(actor.user_id);
 
-  // If faculty_admin, ensure booking is within their dept
-  if (isFacultyAdmin && !isSystemAdmin) {
-    const row = await db("tb_appointment as a")
-      .join("tb_student as s", "a.student_id", "s.student_id")
-      .join("tb_course as c", "s.course_id", "c.course_id")
-      .where("a.appointment_id", appointment_id)
-      .select("c.department_id")
-      .first();
+  // Look the booking up for everyone (not only faculty_admin) so a missing
+  // appointment returns 404 instead of a false "success".
+  const row = await db("tb_appointment as a")
+    .join("tb_student as s", "a.student_id", "s.student_id")
+    .join("tb_course as c", "s.course_id", "c.course_id")
+    .where("a.appointment_id", appointment_id)
+    .select("c.department_id")
+    .first();
 
-    if (!row) throw new Error("Appointment not found");
-    if (row.department_id !== actorDept) throw new Error("Forbidden");
-  }
+  if (!row) throw notFound("Appointment not found");
+  // faculty_admin may only manage bookings within their department
+  if (isOutsideScope(ctx, row.department_id)) throw forbidden();
 
-  await db("tb_appointment")
-    .where({ appointment_id })
-    .update({
-      status,
-      notes: body.notes ?? null,
-      updated_at: new Date(),
-    });
+  // Only overwrite notes when the caller actually sent them.
+  const update: Record<string, unknown> = { status, updated_at: new Date() };
+  if (body?.notes !== undefined) update.notes = body.notes;
+
+  await db("tb_appointment").where({ appointment_id }).update(update);
 
   return { success: true, appointment_id, status };
 }

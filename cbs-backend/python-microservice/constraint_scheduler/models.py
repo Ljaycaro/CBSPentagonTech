@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from datetime import date
+# Aliased: several models have a field called `date`, which shadowed the `date`
+# type inside the class body and made `date: date | None` crash on import.
+from datetime import date as Date
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -10,7 +12,7 @@ Priority = Literal["high", "medium", "low"]
 
 
 class TimeWindow(BaseModel):
-    date: date | None = None
+    date: Date | None = None
     day_of_week: int | None = Field(default=None, ge=0, le=6)
     start_time: str
     end_time: str
@@ -34,7 +36,7 @@ class ExistingAppointment(BaseModel):
     appointment_id: str
     faculty_id: str
     student_id: str
-    date: date
+    date: Date
     time_start: str
     time_end: str
     status: str = "confirmed"
@@ -44,11 +46,11 @@ class AppointmentRequest(BaseModel):
     request_id: str
     faculty_id: str
     student_id: str
-    earliest_date: date
-    latest_date: date
+    earliest_date: Date
+    latest_date: Date
     duration_minutes: int = Field(default=30, gt=0)
     priority: Priority = "medium"
-    preferred_dates: list[date] = Field(default_factory=list)
+    preferred_dates: list[Date] = Field(default_factory=list)
     topic: str | None = None
     notes: str | None = None
 
@@ -57,7 +59,7 @@ class AssignmentProposal(BaseModel):
     request_id: str
     faculty_id: str
     student_id: str
-    date: date
+    date: Date
     time_start: str
     time_end: str
     priority: Priority
@@ -76,8 +78,8 @@ class UnscheduledRequest(BaseModel):
 
 
 class ArrangeApprovedAppointmentsRequest(BaseModel):
-    planning_start_date: date
-    planning_end_date: date
+    planning_start_date: Date
+    planning_end_date: Date
     slot_minutes: int = Field(default=30, gt=0)
     approved_requests: list[AppointmentRequest]
     faculty_availability: list[FacultyAvailabilityWindow]
@@ -94,7 +96,7 @@ class CancelledAppointment(BaseModel):
     appointment_id: str
     faculty_id: str
     student_id: str
-    cancelled_date: date
+    cancelled_date: Date
     cancelled_time_start: str
     cancelled_time_end: str
     priority: Priority = "medium"
@@ -103,7 +105,7 @@ class CancelledAppointment(BaseModel):
 class ReassignmentSuggestion(BaseModel):
     faculty_id: str
     student_id: str
-    date: date
+    date: Date
     time_start: str
     time_end: str
     priority: Priority

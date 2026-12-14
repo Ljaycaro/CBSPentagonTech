@@ -1,33 +1,12 @@
 import db from "../../db";
-
-async function getActorContext(actor_user_id: string) {
-  // find roles
-  const roles = await db("tb_user_group as ug")
-    .join("tb_group as g", "ug.group_id", "g.group_id")
-    .where("ug.user_id", actor_user_id)
-    .select("g.name");
-
-  const roleSet = new Set(roles.map((r: any) => r.name));
-  const isSystemAdmin = roleSet.has("system_admin");
-  const isFacultyAdmin = roleSet.has("faculty_admin");
-
-  if (!isSystemAdmin && !isFacultyAdmin) throw new Error("Forbidden");
-
-  // if faculty_admin -> find their department
-  let actorDept: string | null = null;
-  if (!isSystemAdmin) {
-    const fac = await db("tb_faculty").where({ user_id: actor_user_id }).first();
-    actorDept = fac?.department_id ?? null;
-    if (!actorDept) throw new Error("Faculty admin department not found");
-  }
-
-  return { isSystemAdmin, actorDept };
-}
+import { getActorContext } from "../../auth/auth.middleware";
+import { parseMonth } from "../../utils/pagination";
+import { forbidden, notFound, badRequest } from "../../utils/http-error";
 
 // A) List faculty for the admin faculty page
 export async function listFaculty(
   actor_user_id: string,
-  opts: { search: string; page: number; limit: number; total : number }
+  opts: { search: string; page: number; limit: number }
 ) {
   const { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
 
@@ -46,6 +25,9 @@ export async function listFaculty(
       "d.abbreviation as department_abbrev"
     );
 
+  // removed (deactivated) faculty should no longer appear in the list
+  q.where("u.is_active", true);
+
   // scope by department for faculty_admin
   if (!isSystemAdmin) q.where("f.department_id", actorDept!);
 
@@ -60,16 +42,18 @@ export async function listFaculty(
     });
   }
 
+  q.orderBy("u.last_name", "asc").orderBy("u.first_name", "asc");
+
   const offset = (opts.page - 1) * opts.limit;
-  const rows = await q.limit(opts.limit).offset(offset);
+  const countQ = q.clone().clearSelect().clearOrder().count<{ total: any }>({ total: "*" }).first();
+  const [countRow, rows] = await Promise.all([countQ, q.clone().limit(opts.limit).offset(offset)]);
 
-  const countQ = await q.clone().clearSelect().clearOrder().count<{ total: any }>({ total: "*" }).first();
-
-  return { page: opts.page, limit: opts.limit, data: rows, total : countQ?.total ?? 0};
+  return { page: opts.page, limit: opts.limit, total: Number(countRow?.total ?? 0), data: rows };
 }
 
 // Overview endpoint: profile + attributes + bookings
-export async function getFacultyOverview(actor_user_id: string, faculty_id: string, month?: string) {
+export async function getFacultyOverview(actor_user_id: string, faculty_id: string, rawMonth?: string) {
+  const month = parseMonth(rawMonth);
   const { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
 
   // 1) load faculty profile
@@ -92,10 +76,10 @@ export async function getFacultyOverview(actor_user_id: string, faculty_id: stri
     )
     .first();
 
-  if (!faculty) throw new Error("Faculty not found");
+  if (!faculty) throw notFound("Faculty not found");
 
   // scope check (faculty_admin only sees their department)
-  if (!isSystemAdmin && faculty.department_id !== actorDept) throw new Error("Forbidden");
+  if (!isSystemAdmin && faculty.department_id !== actorDept) throw forbidden();
 
   //  load user attributes (gender/age/contact/expertise)
   const attrs = await db("tb_user_attribute")
@@ -145,29 +129,30 @@ export async function getFacultyOverview(actor_user_id: string, faculty_id: stri
   };
 }
 
-export async function removeFaculty(actor_user_id: string, faculty_id: string){
-  const  { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
-  
-  
+export async function removeFaculty(actor_user_id: string, faculty_id: string) {
+  const { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
 
   const faculty = await db("tb_faculty as f")
-  .join("tb_user as u", "f.user_id", "u.user_id")
-  .where("f.faculty_id", faculty_id)
-  .first();
+    .join("tb_user as u", "f.user_id", "u.user_id")
+    .where("f.faculty_id", faculty_id)
+    .select("f.faculty_id", "f.department_id", "u.user_id")
+    .first();
 
-  if(faculty.user_id === actor_user_id) throw new Error("Cannot remove self");
-  if (!faculty) throw new Error("Faculty not found");
+  // The not-found check must come first: reading faculty.user_id on a missing row crashed.
+  if (!faculty) throw notFound("Faculty not found");
+  if (faculty.user_id === actor_user_id) throw badRequest("Cannot remove self");
 
-  if (!isSystemAdmin && faculty.department_id !== actorDept) throw new Error("Forbidden");
+  if (!isSystemAdmin && faculty.department_id !== actorDept) throw forbidden();
 
   return db.transaction(async (trx) => {
-    //deactivate
+    // deactivate (soft delete) — requires the tb_user.deactivated_at migration
     await trx("tb_user")
-    .where({user_id: faculty.user_id})
-    .update({ is_active: false,
-          deactivated_at: new Date(),
-          updated_at: new Date()
-    });
+      .where({ user_id: faculty.user_id })
+      .update({
+        is_active: false,
+        deactivated_at: new Date(),
+        updated_at: new Date(),
+      });
 
     // revoke tokens
     await trx("tb_auth_token").where({ user_id: faculty.user_id }).delete();

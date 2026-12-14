@@ -1,8 +1,8 @@
 // src/auth/auth.routes.ts
-import { FastifyInstance } from "fastify";
+import type { FastifyInstance } from "fastify";
 import * as AuthController from "./auth.controller";
 import { requireAuth, requirePermission } from "./auth.middleware";
-import { RegisterFacultyDTO, RegisterStudentDTO } from "./auth.type";
+import type { RegisterFacultyDTO, RegisterStudentDTO } from "./auth.type";
 
 export default async function authRoutes(fastify: FastifyInstance) {
   fastify.post("/login", AuthController.login);
@@ -48,9 +48,8 @@ export default async function authRoutes(fastify: FastifyInstance) {
 
   fastify.get(
     "/get-user-type",
-    {
-      preHandler: [requireAuth],
-    },
+    { preHandler: [requireAuth] },
     AuthController.getUserType
   );
 }
+

@@ -1,15 +1,12 @@
 import db from "../../db";
+import { parsePage } from "../../utils/pagination";
+import { todayLocal } from "../../utils/date";
 import { v4 as uuidv4 } from "uuid";
 
 const FEEDBACK_TARGET_STATUSES = new Set(["completed", "finished"]);
 
 type FeedbackDirection = "all" | "sent" | "received";
 
-function parsePage(q: any) {
-  const page = Math.max(1, parseInt(q?.page ?? "1", 10));
-  const limit = Math.min(100, Math.max(1, parseInt(q?.limit ?? "20", 10)));
-  return { page, limit, offset: (page - 1) * limit };
-}
 
 async function getActorScope(actor_user_id: string) {
   const roles = await db("tb_user_group as ug")
@@ -276,7 +273,7 @@ export async function createAppointmentFeedback(
   }
 
   const feedback_id = uuidv4();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayLocal(); // local date, not UTC
 
   await db("tb_feedback").insert({
     feedback_id,

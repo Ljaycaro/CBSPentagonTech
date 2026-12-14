@@ -3,61 +3,88 @@ import {
   createNotification,
   getUserNotifications,
   markAsRead,
-  clearUserNotifications
+  clearUserNotifications,
+  NOTIFICATION_TYPES,
+  NotificationType,
 } from "./notification.services";
+import { badRequest, notFound, sendError } from "../utils/http-error";
 
-// GET notifications (polling)
+// GET /api/notifications — the current user's notifications (polled by the admin web)
 export async function getNotifications(req: FastifyRequest, reply: FastifyReply) {
   try {
     const actor = (req as any).user;
-
-    if (!actor.user_id) throw new Error("user_id is required");
-
-    const data = getUserNotifications(actor.user_id);
-    return reply.send(data);
-  } catch (err: any) {
-    return reply.status(400).send({ error: err.message });
+    return reply.send(getUserNotifications(actor.user_id));
+  } catch (err) {
+    return sendError(reply, err);
   }
 }
 
-// POST create notification (used internally)
-export async function createNotificationHandler(req: FastifyRequest, reply: FastifyReply) {
+// GET /api/notifications/unread — only the current user's unread notifications
+export async function getUnreadNotifications(req: FastifyRequest, reply: FastifyReply) {
   try {
-    const body = req.body as any;
+    const actor = (req as any).user;
+    return reply.send(getUserNotifications(actor.user_id, { unreadOnly: true }));
+  } catch (err) {
+    return sendError(reply, err);
+  }
+}
+
+// POST /api/notifications — send a notification to another user.
+// The sender is always the logged-in user; it can no longer be spoofed via the body.
+export async function createNotificationHandler(
+  req: FastifyRequest<{ Body: { affected_user?: string; message?: string; notification_type?: string } }>,
+  reply: FastifyReply
+) {
+  try {
+    const actor = (req as any).user;
+    const body = req.body ?? {};
+
+    const affected_user = String(body.affected_user ?? "").trim();
+    const message = String(body.message ?? "").trim();
+    const notification_type = String(body.notification_type ?? "system") as NotificationType;
+
+    if (!affected_user) throw badRequest("affected_user is required");
+    if (!message) throw badRequest("message is required");
+    if (!NOTIFICATION_TYPES.has(notification_type)) {
+      throw badRequest("notification_type must be booking, feedback, or system");
+    }
 
     const notif = createNotification({
-      affected_user: body.affected_user,
-      actor_id: body.actor_id,
-      message: body.message,
-      notification_type: body.notification_type,
+      affected_user,
+      actor_id: actor.user_id,
+      message,
+      notification_type,
     });
 
-    return reply.send(notif);
-  } catch (err: any) {
-    return reply.status(400).send({ error: err.message });
+    return reply.status(201).send(notif);
+  } catch (err) {
+    return sendError(reply, err);
   }
 }
 
-// PATCH mark as read
-export async function markNotificationRead(req: FastifyRequest, reply: FastifyReply) {
+// PATCH /api/notifications/:notification_id/read — mark one of your own notifications as read
+export async function markNotificationRead(
+  req: FastifyRequest<{ Params: { notification_id: string } }>,
+  reply: FastifyReply
+) {
   try {
-    const { id } = req.params as { id: string };
-
-    const notif = markAsRead(id);
-    return reply.send(notif);
-  } catch (err: any) {
-    return reply.status(400).send({ error: err.message });
+    const actor = (req as any).user;
+    try {
+      return reply.send(markAsRead(req.params.notification_id, actor.user_id));
+    } catch {
+      throw notFound("Notification not found");
+    }
+  } catch (err) {
+    return sendError(reply, err);
   }
 }
 
-// DELETE clear notifications
+// DELETE /api/notifications — clear the current user's notifications
 export async function clearNotifications(req: FastifyRequest, reply: FastifyReply) {
   try {
-    const { user_id } = req.query as { user_id: string };
-
-    const result = clearUserNotifications(user_id);
-    return reply.send(result);
-  } catch (err: any) {
-    return reply.status(400).send({ error: err.message });
+    const actor = (req as any).user;
+    return reply.send(clearUserNotifications(actor.user_id));
+  } catch (err) {
+    return sendError(reply, err);
   }
 }

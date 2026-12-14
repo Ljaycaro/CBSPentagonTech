@@ -1,12 +1,22 @@
 import bcrypt from "bcrypt";
 import  crypto  from "crypto";
 import { v4 as uuidv4 } from "uuid";
-import db, { tb_auth_token, tb_user} from "../db";
-import { RegisterFacultyDTO, RegisterStudentDTO, LoginDTO } from "./auth.type";
+import type { Knex } from "knex";
+import db, { tb_auth_token, tb_user } from "../db";
+import { getActorContext } from "./auth.middleware";
+import { badRequest } from "../utils/http-error";
+import type { RegisterFacultyDTO, RegisterStudentDTO, LoginDTO } from "./auth.type";
 
 const TOKEN_EXPIRY_HOURS = 24;
 const SALT_ROUNDS = 10;
 const RESET_TOKEN_EXPIRY_MINUTES = 30;
+const MIN_PASSWORD_LENGTH = 8;
+
+function assertPasswordStrength(password: string, field = "new_password") {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw badRequest(`${field} must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  }
+}
 
 function generateTempPassword(length = 12) {
   return crypto.randomBytes(18).toString("base64url").slice(0, length);
@@ -97,7 +107,7 @@ async function sendPasswordResetNotification(user: any, rawToken: string, expire
   }
 }
 
-async function generateUsername(first: string, last: string, school_id: string, trx: any) {
+async function generateUsername(first: string, last: string, school_id: string, trx: Knex.Transaction) {
   const baseUsername = `${normalizeUsernamePart(first)}.${normalizeUsernamePart(last)}.${school_id}`.slice(0, 50);
 
   let username = baseUsername;
@@ -128,30 +138,7 @@ function validateSchoolId(raw: any) {
   return schoolId;
 }
 
-async function getActorScope(trx: any, action_user_id: string) {
-  const actorRoles = await trx("tb_user_group as ug")
-    .join("tb_group as g", "ug.group_id", "g.group_id")
-    .where("ug.user_id", action_user_id)
-    .select("g.name");
-
-  const roleSet = new Set(actorRoles.map((r: any) => r.name));
-  const isSystemAdmin = roleSet.has("system_admin");
-  const isFacultyAdmin = roleSet.has("faculty_admin");
-
-  if (!isSystemAdmin && !isFacultyAdmin) throw new Error("Forbidden");
-
-  let actorDept: string | null = null;
-
-  if (!isSystemAdmin && isFacultyAdmin) {
-    const actorFaculty = await trx("tb_faculty").where({ user_id: action_user_id }).first();
-    if (!actorFaculty) throw new Error("Faculty profile not found for faculty admin");
-    actorDept = actorFaculty.department_id;
-  }
-
-  return { isSystemAdmin, isFacultyAdmin, actorDept };
-}
-
-async function uniquenessChecks(trx: any, school_id: string, email: string) {
+async function uniquenessChecks(trx: Knex.Transaction, school_id: string, email: string) {
   const existingSchool = await trx("tb_user").where({ school_id }).first();
   if (existingSchool) throw new Error("School ID already exists");
 
@@ -160,10 +147,9 @@ async function uniquenessChecks(trx: any, school_id: string, email: string) {
 }
 
 /**
- *  GET /auth/get-user-type
- *  @returns { role: "student" | "faculty" | "system_admin" | "faculty_admin" }
+ * GET /auth/get-user-type
+ * @returns "student" | "faculty" | "system_admin" | "faculty_admin"
  */
-
 export async function getUserType(user_id: string) {
   const user = await tb_user().where({ user_id }).first();
   if (!user) throw new Error("User not found");
@@ -180,15 +166,18 @@ export async function getUserType(user_id: string) {
 }
 
 /**
- * POST /auth/provision/student
+ * POST /auth/register/student
  */
 export async function registerStudent(action_user_id: string, data: RegisterStudentDTO) {
   return db.transaction(async (trx) => {
     const school_id = validateSchoolId(data.school_id);
 
-    const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(trx, action_user_id);
+    const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorContext(action_user_id, trx);
 
     // Validate required fields
+    if (!data.first_name || !data.last_name || !data.email) {
+      throw new Error("first_name, last_name and email are required");
+    }
     if (!data.course_id || !data.year_level) {
       throw new Error("course_id and year_level are required");
     }
@@ -251,15 +240,18 @@ export async function registerStudent(action_user_id: string, data: RegisterStud
 }
 
 /**
- * POST /auth/provision/faculty
+ * POST /auth/register/faculty
  */
 export async function registerFaculty(action_user_id: string, data: RegisterFacultyDTO) {
   return db.transaction(async (trx) => {
     const school_id = validateSchoolId(data.school_id);
 
-    const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorScope(trx, action_user_id);
+    const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorContext(action_user_id, trx);
 
     // Validate required fields
+    if (!data.first_name || !data.last_name || !data.email) {
+      throw new Error("first_name, last_name and email are required");
+    }
     if (!data.department_id) throw new Error("department_id is required");
 
     // Faculty admin can only create faculty inside their department
@@ -315,21 +307,23 @@ export async function registerFaculty(action_user_id: string, data: RegisterFacu
     };
   });
 }
-
-  
-
 export async function login(data: LoginDTO) {
-  
+  const identifier = String(data?.identifier ?? "").trim();
+  const password = String(data?.password ?? "");
+  if (!identifier || !password) throw new Error("Invalid username/email or password");
+
   const user = await tb_user()
-    .where("username", data.identifier)
-    .orWhere("email", data.identifier)
+    .where("username", identifier)
+    .orWhere("email", identifier)
     .first();
 
   if (!user) throw new Error("Invalid username/email or password");
-  if (user.is_active !== 1) throw new Error("User is deactivated");
 
-  const match = await bcrypt.compare(data.password, user.password_hash);
+  const match = await bcrypt.compare(password, user.password_hash);
   if (!match) throw new Error("Invalid username/email or password");
+
+  // Checked after the password so this message can't be used to probe which accounts exist.
+  if (!user.is_active) throw new Error("User is deactivated");
 
   const token = crypto.randomBytes(32).toString("hex");
   const expires_at = new Date(Date.now() + TOKEN_EXPIRY_HOURS * 60 * 60 * 1000);
@@ -346,12 +340,13 @@ export async function login(data: LoginDTO) {
   return {
     token,
     expires_at,
-    must_change_password: user.must_change_password === true,
+    // MySQL returns booleans as 0/1, so `=== true` was always false here.
+    must_change_password: Boolean(user.must_change_password),
   };
 }
 
 export async function forgotPassword(data: { identifier: string }) {
-  const identifier = String(data.identifier ?? "").trim();
+  const identifier = String(data?.identifier ?? "").trim();
   if (!identifier) throw new Error("identifier is required");
 
   const genericResponse = {
@@ -364,7 +359,7 @@ export async function forgotPassword(data: { identifier: string }) {
     .orWhere("email", identifier)
     .first();
 
-  if (!user || user.is_active !== 1) {
+  if (!user || !user.is_active) {
     return genericResponse;
   }
 
@@ -380,7 +375,10 @@ export async function forgotPassword(data: { identifier: string }) {
       updated_at: new Date(),
     });
 
-  if (process.env.NODE_ENV !== "production") {
+  // Only expose the raw token when explicitly running in development.
+  // (Previously any NODE_ENV other than "production" — including unset — leaked it,
+  // which would let anyone reset any account's password.)
+  if (process.env.NODE_ENV === "development") {
     return { ...genericResponse, reset_token: rawToken, expires_at };
   }
 
@@ -390,11 +388,11 @@ export async function forgotPassword(data: { identifier: string }) {
 }
 
 export async function resetForgottenPassword(data: { token: string; new_password: string }) {
-  const token = String(data.token ?? "").trim();
-  const newPassword = String(data.new_password ?? "");
+  const token = String(data?.token ?? "").trim();
+  const newPassword = String(data?.new_password ?? "");
 
   if (!token) throw new Error("token is required");
-  if (newPassword.length < 8) throw new Error("new_password must be at least 8 characters");
+  assertPasswordStrength(newPassword);
 
   const tokenHash = hashResetToken(token);
   const user = await tb_user()
@@ -428,21 +426,26 @@ export async function changePassword(data: {
   user_id: string;
   old_password: string;
   new_password: string;
-}){
-  const user = await tb_user().where({ user_id: data.user_id }).first();
-  if(!user) throw new Error("User not found");
+}) {
+  const oldPassword = String(data.old_password ?? "");
+  const newPassword = String(data.new_password ?? "");
+  if (!oldPassword) throw new Error("old_password is required");
+  assertPasswordStrength(newPassword);
 
-  const match = await bcrypt.compare(data.old_password, user.password_hash);
+  const user = await tb_user().where({ user_id: data.user_id }).first();
+  if (!user) throw new Error("User not found");
+
+  const match = await bcrypt.compare(oldPassword, user.password_hash);
   if (!match) throw new Error("Password Incorrect");
 
-  const new_hash = await bcrypt.hash(data.new_password, SALT_ROUNDS);
-  
+  const new_hash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+
   await tb_user().where({ user_id: data.user_id }).update({
     password_hash: new_hash,
     must_change_password: false, 
     password_changed_at: new Date(),
     updated_at: new Date(),
-  }); 
+  });
   return { message: "Password changed successfully" };
 }
 
