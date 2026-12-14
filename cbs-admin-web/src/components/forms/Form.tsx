@@ -1,29 +1,36 @@
 import type { CSSProperties } from "react";
 import { useAjax } from "../../hooks/useAjax";
 import { eitherFrom } from "../../util/logicTypes";
+import { useAuth } from "../../hooks/auth";
 
 export interface FormProps {
     method : 'GET' | 'POST' | 'PUT' | 'DELETE';
-    action : string;
+    action? : string;
     children : React.ReactNode;
     submitButtonText? : string;
     className? : string;
     style? : CSSProperties;
     hasCreateAccountLink? : boolean;
+    onSubmit? : (e: React.FormEvent<HTMLFormElement>) => void;
 }
 
-export const Form = (prop : FormProps) => {
+export const Form = (prop: FormProps) => {
+  const { sendRequest } = useAjax(prop.method, prop.action ?? "");
 
-    const ajax = useAjax(prop.method, prop.action);
+  return (
+    <form
+      className={`${prop.className} d-flex w-100 flex-column`}
+      style={prop.style}
+      onSubmit={prop.onSubmit}
+    >
+      {prop.children}
 
-    return (
-        <div className={`${prop.className} d-flex w-100 flex-column`} style={prop.style}>
-            {prop.children}
-            <FormSubmit text={prop.submitButtonText || "Ok"} onSubmit={()=>{}}/>
-                {prop.hasCreateAccountLink ? <FormCreateAnAccount /> : null}
-        </div>
-    );
-}
+      <FormSubmit text={prop.submitButtonText || "Ok"} />
+
+      {prop.hasCreateAccountLink ? <FormCreateAnAccount /> : null}
+    </form>
+  );
+};
 
 export interface FormFieldProp {
     label : string;
@@ -65,11 +72,22 @@ export const FormField = (props : FormFieldProp) => {
     }
 }
 
-const FormSubmit = ({ text, onSubmit }: { text: string; onSubmit: () => void }) => {
-    return (
-        <button type="submit" className="btn w-100 mt-3" onClick={onSubmit} style={{backgroundColor: 'var(--primary-color)', fontWeight: 600, color: 'var(--secondary-color)', minHeight: '48px'}}>{text}</button>
-    );
-}
+const FormSubmit = ({ text }: { text: string }) => {
+  return (
+    <button
+      type="submit"
+      className="btn w-100 mt-3"
+      style={{
+        backgroundColor: "var(--primary-color)",
+        fontWeight: 600,
+        color: "var(--secondary-color)",
+        minHeight: "48px",
+      }}
+    >
+      {text}
+    </button>
+  );
+};
 
 export const FormCreateAnAccount = () => {
     return (
@@ -78,3 +96,46 @@ export const FormCreateAnAccount = () => {
         </div>
     );
 }
+
+export const FormLoginAccount = () => {
+  const { login } = useAuth();
+
+  const handleSubmit = async (data: Record<string, any>) => {
+    await login(data.email, data.password);
+  };
+
+  return (
+    <Form
+      method="POST"
+      submitButtonText="Login"
+      className="w-100 mt-4"
+      hasCreateAccountLink
+      onSubmit={(e) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        const data = Object.fromEntries(formData.entries());
+        handleSubmit(data);
+      }}>
+
+      <FormField
+        label="Email Address"
+        name="email"
+        type="email"
+        placeholder="Enter your email"
+      />
+
+      <FormField
+        label="Password"
+        name="password"
+        type="password"
+        placeholder="Enter your password"
+      />
+
+      <FormField
+        label="Remember Me"
+        name="rememberMe"
+        type="checkbox"
+      />
+    </Form>
+  );
+};

@@ -1,2 +1,11 @@
 /cbs-backend-java
 /cbs-web
+
+# Dependencies & build output
+node_modules/
+dist/
+
+# Environment files (secrets) — commit .env.example instead
+.env
+.env.*
+!.env.example
