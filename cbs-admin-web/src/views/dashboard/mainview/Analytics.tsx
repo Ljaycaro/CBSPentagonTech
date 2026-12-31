@@ -5,166 +5,129 @@ import { SummaryCard, SummaryCardIcon } from "../../../components/cards/SummaryC
 import { GridContainer } from "../../../components/grid/GridContainer";
 import { BookingTable } from "../../../components/table/Table";
 import { useFetchBookings } from "../../../hooks/api/useFetchBookings";
-import { useFetchStudents } from "../../../hooks/api/useFetchStudents";
-import { useFetchFaculty } from "../../../hooks/api/useFetchFaculty";
+import { useFetchAnalytics } from "../../../hooks/api/useFetchAnalytics";
+import type { AnalyticsDayDTO } from "../../../dto/analyticsDto";
 
 type ViewType = 'daily' | 'weekly' | 'monthly';
 
-const getTimeframe = (view: ViewType) => {
-    switch (view) {
-        case 'daily': return 'day';
-        case 'weekly': return 'week';
-        case 'monthly': return 'month';
-        default: return '';
-    }
+// Length of the windows the Demand Trend card compares.
+const TREND_DAYS: Record<ViewType, number> = { daily: 1, weekly: 7, monthly: 30 };
+
+const toDateKey = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const addDays = (key: string, days: number) => {
+    const date = new Date(`${key}T00:00:00`);
+    date.setDate(date.getDate() + days);
+    return toDateKey(date);
+};
+
+// Bookings in the window ending on `endKey`, minus the equally long window before it.
+// Equal windows avoid comparing a part-finished week or month with a full one.
+const demandTrend = (days: AnalyticsDayDTO[], length: number, endKey: string, startKey: string | null) => {
+    const currentStart = addDays(endKey, 1 - length);
+    const previousStart = addDays(currentStart, -length);
+    if (startKey && startKey > previousStart) return null; // selected range is too short to compare
+
+    const count = (from: string, to: string) => days
+        .filter(d => d.date >= from && d.date <= to)
+        .reduce((sum, d) => sum + d.high + d.medium + d.low, 0);
+
+    return count(currentStart, endKey) - count(previousStart, addDays(currentStart, -1));
+};
+
+// Groups the per-day counts into the selected period. Days arrive oldest first.
+const groupByPeriod = (days: AnalyticsDayDTO[], view: ViewType) => {
+    const periods = new Map<string, { label: string; total: number; high: number; medium: number; low: number }>();
+
+    days.forEach((day) => {
+        const date = new Date(`${day.date}T00:00:00`);
+        if (view === 'weekly') date.setDate(date.getDate() - date.getDay());
+
+        const label = view === 'monthly'
+            ? date.toLocaleString('default', { month: 'short', year: 'numeric' })
+            : `${view === 'weekly' ? 'Wk ' : ''}${date.toLocaleDateString('default', { month: 'short', day: 'numeric' })}`;
+        // the key keeps the same day/week of different years apart
+        const key = view === 'monthly' ? label : date.toDateString();
+
+        const period = periods.get(key) ?? { label, total: 0, high: 0, medium: 0, low: 0 };
+        period.high += day.high;
+        period.medium += day.medium;
+        period.low += day.low;
+        period.total += day.high + day.medium + day.low;
+        periods.set(key, period);
+    });
+
+    return [...periods.values()];
 };
 
 export const Analytics = () => {
-    const [isDataLoaded, setIsDataLoaded] = useState(false);
     const [view, setView] = useState<ViewType>('monthly');
     const [startDate, setStartDate] = useState<string | null>(null);
     const [endDate, setEndDate] = useState<string | null>(null);
 
-    const { fetch: fetchBooking, headers: bookingHeaders, bookings } = useFetchBookings();
-    const { fetch: fetchStudents, students } = useFetchStudents();
-    const { fetch: fetchFaculty, facultyMembers, total: totalFaculty, hasMore: facultyLoading } = useFetchFaculty();
+    const { headers: bookingHeaders } = useFetchBookings();
+    const { data, error, loading, fetch: fetchAnalytics } = useFetchAnalytics();
 
     useEffect(() => {
-        const init = async () => {
-            try {
-                await Promise.all([
-                    fetchStudents(1),
-                    fetchFaculty(1),
-                    fetchBooking(1, true)
-                ]);
-                setIsDataLoaded(true);
-            } catch (err) {
-                console.error("Fetch Error:", err);
-                setIsDataLoaded(true);
-            }
-        };
-        init();
-    }, []);
+        fetchAnalytics(startDate, endDate);
+    }, [startDate, endDate]);
 
-    // Filtered + sorted bookings (drives both the chart and the transaction log)
-    const filteredBookings = useMemo(() => {
-        if (!bookings) return [];
-        return bookings
-            .filter((b: any) => {
-                const date = new Date(b.date_time_locale);
-                if (startDate && date < new Date(startDate)) return false;
-                if (endDate && date > new Date(endDate)) return false;
-                return true;
+    const periods = useMemo(() => groupByPeriod(data?.days ?? [], view), [data, view]);
+
+    const recentBookings = useMemo(
+        () => (data?.recent_bookings ?? []).map((b) => ({
+            ...b,
+            date_time_locale: new Date(`${b.date}T${b.time_start}`).toLocaleString('en-US', {
+                month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'
             })
-            .sort((a: any, b: any) =>
-                new Date(b.date_time_locale).getTime() - new Date(a.date_time_locale).getTime()
-            );
-    }, [bookings, startDate, endDate]);
+        })),
+        [data]
+    );
 
-    // Insight metrics derived from filtered bookings
+    // Insight metrics for the summary cards
     const insights = useMemo(() => {
-        if (!filteredBookings.length) return null;
- 
-        let high = 0, medium = 0, low = 0;
-        filteredBookings.forEach((b: any) => {
-            const p = b.priority?.toLowerCase();
-            if (p === 'high') high++;
-            else if (p === 'medium') medium++;
-            else low++;
-        });
- 
-        const total = filteredBookings.length;
+        if (!data?.days.length) return null;
+
+        const high = periods.reduce((sum, p) => sum + p.high, 0);
+        const total = periods.reduce((sum, p) => sum + p.total, 0);
         const highPct = total ? Math.round((high / total) * 100) : 0;
- 
-        // Bucket bookings using the same logic as the chart (respects daily/weekly/monthly view)
-        const periodMap: Record<string, number> = {};
-        filteredBookings.forEach((b: any) => {
-            const date = new Date(b.date_time_locale);
-            let label = "";
-            if (view === 'daily') {
-                label = date.toLocaleDateString('default', { month: 'short', day: 'numeric' });
-            } else if (view === 'weekly') {
-                const firstDay = new Date(date.setDate(date.getDate() - date.getDay()));
-                label = `Wk ${firstDay.toLocaleDateString('default', { month: 'short', day: 'numeric' })}`;
-            } else {
-                label = date.toLocaleString('default', { month: 'short', year: 'numeric' });
-            }
-            periodMap[label] = (periodMap[label] || 0) + 1;
-        });
-        const periodCounts = Object.keys(periodMap)
-            .sort((a, b) => new Date(a.replace('Wk ', '')).getTime() - new Date(b.replace('Wk ', '')).getTime())
-            .map(k => periodMap[k]);
-        const lastPeriod = periodCounts[periodCounts.length - 1] || 0;
-        const prevPeriod = periodCounts[periodCounts.length - 2] || lastPeriod;
-        const trend = lastPeriod - prevPeriod;
- 
-        const uniqueDays = new Set(
-            filteredBookings.map((b: any) => new Date(b.date_time_locale).toDateString())
-        ).size;
-        const avgPerDay = Math.round(total / Math.max(1, uniqueDays));
- 
-        return { total, high, medium, low, highPct, trend, avgPerDay };
-    }, [filteredBookings, view]);
-
-    // Chart analytics derived from filtered bookings
-    const chartAnalytics = useMemo(() => {
-        if (!filteredBookings.length) return null;
-
-        const stats: Record<string, { total: number; high: number; medium: number; low: number }> = {};
-
-        filteredBookings.forEach((b: any) => {
-            const date = new Date(b.date_time_locale);
-            let label = "";
-
-            if (view === 'daily') {
-                label = date.toLocaleDateString('default', { month: 'short', day: 'numeric' });
-            } else if (view === 'weekly') {
-                const firstDay = new Date(date.setDate(date.getDate() - date.getDay()));
-                label = `Wk ${firstDay.toLocaleDateString('default', { month: 'short', day: 'numeric' })}`;
-            } else {
-                label = date.toLocaleString('default', { month: 'short', year: 'numeric' });
-            }
-
-            if (!stats[label]) stats[label] = { total: 0, high: 0, medium: 0, low: 0 };
-            const priority = b.priority?.toLowerCase();
-            stats[label].total++;
-            if (priority === 'high') stats[label].high++;
-            else if (priority === 'medium') stats[label].medium++;
-            else stats[label].low++;
-        });
-
-        const sortedLabels = Object.keys(stats).sort((a, b) =>
-            new Date(a.replace('Wk ', '')).getTime() - new Date(b.replace('Wk ', '')).getTime()
-        );
-
-        const totalData = sortedLabels.map(l => stats[l].total);
-        const highData = sortedLabels.map(l => stats[l].high);
-        const mediumData = sortedLabels.map(l => stats[l].medium);
-        const lowData = sortedLabels.map(l => stats[l].low);
-
-        const lastVal = totalData[totalData.length - 1] || 0;
-        const prevVal = totalData[totalData.length - 2] || lastVal;
-        const trend = lastVal - prevVal;
-
-        const projectionLabels = [...sortedLabels, "Forecast A", "Forecast B"];
-        const projectionData = [
-            ...Array(totalData.length - 1).fill(null),
-            lastVal,
-            Math.max(0, lastVal + trend),
-            Math.max(0, lastVal + trend * 2)
-        ];
 
         return {
-            labels: projectionLabels,
-            highPeak: Math.max(...highData),
-            forecast: projectionData[projectionData.length - 1],
+            total,
+            highPct,
+            avgPerDay: Math.round(total / Math.max(1, data.days.length))
+        };
+    }, [data, periods]);
+
+    // Compares up to today unless an end date is picked
+    const trendResult = useMemo(
+        () => demandTrend(data?.days ?? [], TREND_DAYS[view], endDate ?? toDateKey(new Date()), startDate),
+        [data, view, startDate, endDate]
+    );
+
+    // Chart series
+    const chartAnalytics = useMemo(() => {
+        if (!periods.length) return null;
+
+        const totalData = periods.map(p => p.total);
+        const lastVal = totalData[totalData.length - 1];
+        const trend = lastVal - (totalData[totalData.length - 2] ?? lastVal);
+
+        return {
+            labels: [...periods.map(p => p.label), "Forecast A", "Forecast B"],
             series: [
                 { data: totalData, label: 'Total', area: true, color: '#0d6efd' },
-                { data: highData, label: 'High Priority', area: true, color: '#dc3545' },
-                { data: mediumData, label: 'Medium Priority', area: true, color: '#ffc107' },
-                { data: lowData, label: 'Low Priority', area: true, color: '#198754' },
+                { data: periods.map(p => p.high), label: 'High Priority', area: true, color: '#dc3545' },
+                { data: periods.map(p => p.medium), label: 'Medium Priority', area: true, color: '#ffc107' },
+                { data: periods.map(p => p.low), label: 'Low Priority', area: true, color: '#198754' },
                 {
-                    data: projectionData,
+                    data: [
+                        ...Array(totalData.length - 1).fill(null),
+                        lastVal,
+                        Math.max(0, lastVal + trend),
+                        Math.max(0, lastVal + trend * 2)
+                    ],
                     label: 'Projection',
                     color: '#6c757d',
                     connectNulls: true,
@@ -172,10 +135,14 @@ export const Analytics = () => {
                 }
             ]
         };
-    }, [filteredBookings, view]);
+    }, [periods]);
 
-    const isLoading = !isDataLoaded;
-    const trend = insights?.trend ?? 0;
+    const isLoading = loading && !data; // later refetches keep the old figures on screen
+    const trend = trendResult ?? 0;
+    const trendEnd = endDate ? `to ${endDate}` : 'to today';
+    const trendWindow = view === 'daily'
+        ? `on ${endDate ?? 'today'} than the day before`
+        : `in the ${TREND_DAYS[view]} days ${trendEnd} than in the ${TREND_DAYS[view]} before`;
 
     return (
         <GridContainer>
@@ -183,15 +150,17 @@ export const Analytics = () => {
             {/* HEADER */}
             <SummaryCard expandOnHover={false} height="48px" hasCard={false} colStartEnd={['1', '5']} className="d-flex align-items-center">
                 <h3 className="m-0 text-primary">System Analytics</h3>
+                {error && <small className="text-danger ms-3">{error}</small>}
             </SummaryCard>
 
             {/* SUMMARY CARDS */}
             <SummaryAnalyticCard
                 title="Demand Trend"
-                figure={trend}
+                figure={trendResult ?? '—'}
                 description={
-                    trend > 0 ? `Booking is increasing by ${trend} transactions per ${getTimeframe(view)}.`
-                    : trend < 0 ? `Booking is dropping by ${trend} transactions per ${getTimeframe(view)}.`
+                    trendResult === null ? "Pick a longer date range to compare."
+                    : trend > 0 ? `${trend} more bookings ${trendWindow}.`
+                    : trend < 0 ? `${-trend} fewer bookings ${trendWindow}.`
                     : "Booking demand is stable."
                 }
                 icon={<SummaryCardIcon.Person seed="trend" />}
@@ -216,10 +185,10 @@ export const Analytics = () => {
 
             <SummaryAnalyticCard
                 title="Faculty Density"
-                figure={totalFaculty}
+                figure={data?.total_faculty ?? 0}
                 description="Active faculty members."
                 icon={<SummaryCardIcon.Person seed="faculty" />}
-                isLoading={isLoading || facultyLoading}
+                isLoading={isLoading}
             />
 
             {/* PRIORITY BREAKDOWN CHART */}
@@ -282,6 +251,7 @@ export const Analytics = () => {
                         {/* TRANSACTION LOG */}
             <SummaryCard expandOnHover={false} height="512px" rowStartEnd={['5', '7']} colStartEnd={['1', '5']} className="d-flex flex-column shadow p-3">
                 <h3 className="m-0 text-primary">Live Transaction Log</h3>
+                {!isLoading && <small className="text-muted">Showing {recentBookings.length} of {(insights?.total ?? 0).toLocaleString()} bookings</small>}
                 {isLoading ? (
                     <Box className="d-flex justify-content-center align-items-center flex-grow-1 mt-5">
                         <CircularProgress />
@@ -290,7 +260,7 @@ export const Analytics = () => {
                     <BookingTable
                         className="mt-4"
                         header={bookingHeaders}
-                        data={filteredBookings}  // filtered by date range, sorted most recent first
+                        data={recentBookings}  // filtered by date range on the server, latest first
                     />
                 )}
             </SummaryCard>

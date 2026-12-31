@@ -8,6 +8,8 @@ export async function listFeedbacks(actor: any, q: any) {
   // The old code defaulted to 64 but capped at 50, so the default silently became 50.
   const { page, limit, offset } = parsePage(q, { defaultLimit: 64, maxLimit: 64 });
   const date = parseDate(q?.date); // YYYY-MM-DD
+  const startDate = parseDate(q?.start_date);
+  const endDate = parseDate(q?.end_date);
   const search = String(q?.search ?? "").trim();
   const { isSystemAdmin, isFacultyAdmin, actorDept } = await getActorContext(actor.user_id);
 
@@ -76,6 +78,9 @@ export async function listFeedbacks(actor: any, q: any) {
       qb.where("f.date_given", "=", date);
     });
   }
+
+  if (startDate) base.andWhere("f.date_given", ">=", startDate);
+  if (endDate) base.andWhere("f.date_given", "<=", endDate);
 
   // Sorting
   base.orderBy("f.date_given", "desc").orderBy("f.feedback_id", "desc");

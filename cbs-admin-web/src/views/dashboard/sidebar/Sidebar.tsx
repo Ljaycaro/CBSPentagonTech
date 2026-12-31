@@ -33,7 +33,7 @@ export const Sidebar = () => {
                 <h5 className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? stylesheet['hide-title'] : ''}`} style={{fontWeight: '700', position: 'absolute'}} ><span style={{color: 'var(--primary-color)'}}>C</span><span style={{color: 'var(--black-color)'}}>BS</span></h5> */}
             
 
-                <img className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? stylesheet['hide-title'] : '' }`} src={sandiganLogo} height="50px" alt="Sandigan Logo" /> : 
+                <img className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? stylesheet['hide-title'] : '' }`} src={sandiganLogo} height="50px" alt="Sandigan Logo" />
                 <img className={`m-0 ${stylesheet.title} ${sidebarOpenContext.sidebarOpen ? '' : stylesheet['hide-title'] }`} src={sandiganName} height="40px" alt="Sandigan Name" />
 
                 
@@ -51,7 +51,7 @@ export const Sidebar = () => {
                 <hr/>
                 <SidebarNavGroup name="pages">
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Calendar />); setActiveNavItem("calendar")}} name="Calendar" icon={<i className="bi bi-calendar-week"></i>} id="calendar" />
-                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Feedbacks />); setActiveNavItem("feedbacks")}} name="Feedabacks" icon={<i className="bi bi-chat-square-text"></i>} id="feedbacks" />
+                    <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Feedbacks />); setActiveNavItem("feedbacks")}} name="Feedbacks" icon={<i className="bi bi-chat-square-text"></i>} id="feedbacks" />
                     <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Bookings />); setActiveNavItem("bookings")}} name="Bookings" icon={<i className="bi bi-list-check"></i>} id="bookings" />
                 
                     {/* <SidebarNavItem activeItemId={activeNavItem} onClick={()=>{mainViewContext.setMainView(<Faculty />); setActiveNavItem("faculty")}} name="To-Do" icon={<i className="bi bi-person-workspace"></i>} id="todo" />

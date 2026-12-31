@@ -160,3 +160,13 @@ export async function removeFaculty(actor_user_id: string, faculty_id: string) {
     return { success: true, faculty_id, action: "deactivated" };
   });
 }
+
+/** Departments the actor may add faculty to: all for system_admin, their own for faculty_admin. */
+export async function listDepartments(actor_user_id: string) {
+  const { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
+
+  const q = db("tb_department").select("department_id", "name", "abbreviation").orderBy("name", "asc");
+  if (!isSystemAdmin) q.where("department_id", actorDept!);
+
+  return { data: await q };
+}

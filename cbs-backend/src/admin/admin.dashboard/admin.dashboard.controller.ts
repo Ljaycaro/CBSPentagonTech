@@ -14,3 +14,15 @@ export async function getDashboard(
     return sendError(reply, err);
   }
 }
+
+export async function getAnalytics(
+  req: FastifyRequest<{ Querystring: { start_date?: string; end_date?: string } }>,
+  reply: FastifyReply
+) {
+  try {
+    const actor_user_id = (req as any).user.user_id as string;
+    return reply.send(await S.getAnalytics(actor_user_id, req.query));
+  } catch (err) {
+    return sendError(reply, err);
+  }
+}

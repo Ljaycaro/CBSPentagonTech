@@ -8,4 +8,10 @@ export default async function adminDashboardRoutes(fastify: FastifyInstance) {
     { preHandler: [requireAuth, requirePermission("admin:dashboard:view")] },
     C.getDashboard
   );
+
+  fastify.get<{ Querystring: { start_date?: string; end_date?: string } }>(
+    "/dashboard/analytics",
+    { preHandler: [requireAuth, requirePermission("admin:dashboard:view")] },
+    C.getAnalytics
+  );
 }
