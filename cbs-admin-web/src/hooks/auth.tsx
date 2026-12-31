@@ -16,6 +16,9 @@ const USER_KEY = "auth_user";
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { post } = useAjax();
+  const navigate = useNavigate();
+
   const [token, setToken] = useState<string | null>(() => {
     try {
       return sessionStorage.getItem(STORAGE_KEY);
@@ -43,48 +46,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [token]);
 
+  /** Throws an Error with a user-friendly message when login fails. */
   const login = async (username: string, password: string) => {
-    const { post, get } = useAjax();
+    let response;
+    try {
+      response = await post("auth/login", { identifier: username, password }, false);
+    } catch {
+      throw new Error("Could not reach the server. Please try again.");
+    }
+    if (!response.token) throw new Error(response.error || "Login failed");
+
+    // useAjax reads the token from sessionStorage, so store it before the next request.
+    sessionStorage.setItem(STORAGE_KEY, response.token);
 
     try {
-      const loginResponse = await post(`auth/login`, { identifier: username, password }, false);
-
-      if (!loginResponse.token) throw new Error("Login failed");
-
-      setToken(loginResponse.token);
-
-      //set token immedietely to ensure sendRequest includes it in the header
-      sessionStorage.setItem(STORAGE_KEY, loginResponse.token);
-
-      const userInfo = await post(`auth/get-user-info`,  { token: loginResponse.token });
-      console.log(userInfo);
+      const userInfo = await post("auth/get-user-info");
+      if (!userInfo.user) throw new Error(userInfo.error);
       sessionStorage.setItem(USER_KEY, JSON.stringify(userInfo.user));
-
-      const userType = await get("auth/get-user-type");
-      console.log(userType);
-
-    } catch (error) {
-      console.error("Login error:", error);
+      setUsername(userInfo.user.username ?? "");
+    } catch {
+      sessionStorage.removeItem(STORAGE_KEY);
+      throw new Error("Could not load your account. Please try again.");
     }
+
+    // Set last: this redirects to the dashboard, which reads the stored user.
+    setToken(response.token);
   };
 
   const logout = async () => {
-    
-    const { post } = useAjax();
-
-    try { 
-      await post(`auth/logout`, {});
+    try {
+      await post("auth/logout");
     } catch (error) {
       console.error("Logout error:", error);
     }
 
     sessionStorage.removeItem(STORAGE_KEY);
     sessionStorage.removeItem(USER_KEY);
+    setUsername("");
     setToken(null);
-
-    const nav = useNavigate();
-    nav("/login");
-
+    navigate("/login");
   };
 
   return (

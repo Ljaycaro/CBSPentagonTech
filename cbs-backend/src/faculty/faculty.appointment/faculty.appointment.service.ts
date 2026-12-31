@@ -1,4 +1,5 @@
 import db from "../../db";
+import { nowLocalTime, todayLocal } from "../../utils/date";
 import { parsePage } from "../../utils/pagination";
 
 const UPCOMING_ACCEPTED_STATUSES = ["accepted", "confirmed"];
@@ -177,7 +178,7 @@ export async function listPendingAppointments(actor_user_id: string, q: any) {
 
   const base = baseAppointmentQuery(actorFaculty.faculty_id)
     .andWhere("a.status", "pending")
-    .andWhere("a.date", ">=", db.raw("CURDATE()"));
+    .andWhere("a.date", ">=", todayLocal());
 
   applySearch(base, search);
   base.orderBy("a.date", "asc").orderBy("a.time_start", "asc");
@@ -203,11 +204,11 @@ export async function listUpcomingAppointments(actor_user_id: string, q: any) {
   const base = baseAppointmentQuery(actorFaculty.faculty_id)
     .whereIn("a.status", UPCOMING_ACCEPTED_STATUSES)
     .andWhere((qb: any) => {
-      qb.where("a.date", ">", db.raw("CURDATE()"))
+      qb.where("a.date", ">", todayLocal())
         .orWhere((sameDay: any) => {
           sameDay
-            .where("a.date", db.raw("CURDATE()"))
-            .andWhere("a.time_start", ">=", db.raw("CURTIME()"));
+            .where("a.date", todayLocal())
+            .andWhere("a.time_start", ">=", nowLocalTime());
         });
     });
 
@@ -235,7 +236,7 @@ export async function listAppointmentHistory(actor_user_id: string, q: any) {
   const date = normalizeDate(q?.date, "date");
 
   const base = baseAppointmentQuery(actorFaculty.faculty_id).andWhere((qb: any) => {
-    qb.where("a.date", "<", db.raw("CURDATE()"))
+    qb.where("a.date", "<", todayLocal())
       .orWhereIn("a.status", ["completed", "finished", "rejected", "cancelled"]);
   });
 

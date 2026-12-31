@@ -2,9 +2,21 @@ import db from "../../db";
 import { getActorContext, isOutsideScope } from "../../auth/auth.middleware";
 import { parseDate, parseMonth, parsePage } from "../../utils/pagination";
 import { addDays, toDateKey } from "../../utils/date";
-import { badRequest, forbidden, notFound } from "../../utils/http-error";
+import { badRequest, forbidden, HttpError, notFound } from "../../utils/http-error";
 
-const ALLOWED_STATUS = new Set(["pending", "confirmed", "cancelled", "rescheduled", "completed", "finished", "in_progress"]);
+const ALLOWED_STATUS = new Set([
+  "pending",
+  "accepted",
+  "confirmed",
+  "rejected",
+  "cancelled",
+  "rescheduled",
+  "completed",
+  "finished",
+  "in_progress",
+]);
+// These free their slot; every other status holds it.
+const NON_BLOCKING_STATUSES = ["rejected", "cancelled"];
 
 export async function listBookings(actor: any, q: any) {
   // limit defaults to 64 and is capped at 64 (calendar views fetch a whole month)
@@ -237,7 +249,7 @@ export async function updateBookingStatus(
     .join("tb_student as s", "a.student_id", "s.student_id")
     .join("tb_course as c", "s.course_id", "c.course_id")
     .where("a.appointment_id", appointment_id)
-    .select("c.department_id")
+    .select("c.department_id", "a.faculty_id", "a.student_id")
     .first();
 
   if (!row) throw notFound("Appointment not found");
@@ -248,7 +260,43 @@ export async function updateBookingStatus(
   const update: Record<string, unknown> = { status, updated_at: new Date() };
   if (body?.notes !== undefined) update.notes = body.notes;
 
-  await db("tb_appointment").where({ appointment_id }).update(update);
+  // Same locks, in the same order, as bookAppointment(), so a slot can't be
+  // booked by someone else while a cancelled booking is being restored to it.
+  await db.transaction(async (trx) => {
+    await trx("tb_faculty").where({ faculty_id: row.faculty_id }).forUpdate().first();
+    await trx("tb_student").where({ student_id: row.student_id }).forUpdate().first();
+
+    const current = await trx("tb_appointment").where({ appointment_id }).first();
+    if (!current) throw notFound("Appointment not found");
+
+    const reclaimsSlot =
+      NON_BLOCKING_STATUSES.includes(String(current.status).toLowerCase()) &&
+      !NON_BLOCKING_STATUSES.includes(status);
+
+    if (reclaimsSlot) {
+      const conflict = await trx("tb_appointment")
+        .where({ date: current.date })
+        .whereNot({ appointment_id })
+        .whereNotIn("status", NON_BLOCKING_STATUSES)
+        .andWhere("time_start", "<", current.time_end)
+        .andWhere("time_end", ">", current.time_start)
+        .andWhere((qb) => {
+          qb.where({ faculty_id: current.faculty_id }).orWhere({ student_id: current.student_id });
+        })
+        .first();
+
+      if (conflict) {
+        throw new HttpError(
+          409,
+          conflict.faculty_id === current.faculty_id
+            ? "This time slot has been taken by another appointment"
+            : "The student already has another appointment that overlaps this time slot"
+        );
+      }
+    }
+
+    await trx("tb_appointment").where({ appointment_id }).update(update);
+  });
 
   return { success: true, appointment_id, status };
 }

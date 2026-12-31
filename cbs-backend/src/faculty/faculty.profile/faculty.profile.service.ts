@@ -1,4 +1,5 @@
 import db from "../../db";
+import { nowLocalTime, todayLocal } from "../../utils/date";
 
 async function getActorFaculty(actor_user_id: string) {
   const faculty = await db("tb_faculty as f")
@@ -45,9 +46,9 @@ export async function getFacultyProfile(actor_user_id: string) {
       .where({ faculty_id: faculty.faculty_id })
       .whereIn("status", ["accepted", "confirmed"])
       .andWhere((qb: any) => {
-        qb.where("date", ">", db.raw("CURDATE()"))
+        qb.where("date", ">", todayLocal())
           .orWhere((sameDay: any) => {
-            sameDay.where("date", db.raw("CURDATE()")).andWhere("time_start", ">=", db.raw("CURTIME()"));
+            sameDay.where("date", todayLocal()).andWhere("time_start", ">=", nowLocalTime());
           });
       })
       .count<{ total: any }>({ total: "*" })
@@ -55,7 +56,7 @@ export async function getFacultyProfile(actor_user_id: string) {
     db("tb_appointment")
       .where({ faculty_id: faculty.faculty_id })
       .andWhere((qb: any) => {
-        qb.where("date", "<", db.raw("CURDATE()"))
+        qb.where("date", "<", todayLocal())
           .orWhereIn("status", ["completed", "finished", "rejected", "cancelled"]);
       })
       .count<{ total: any }>({ total: "*" })

@@ -400,6 +400,10 @@ curl -i -X PATCH "$BASE_URL/admin/bookings/APPOINTMENT_ID_HERE/status" \
   -d '{"status":"confirmed","notes":"Approved by admin"}'
 ```
 
+Allowed `status` values here and in the `GET /admin/bookings` filter: `pending`, `accepted`, `confirmed`, `rejected`, `cancelled`, `rescheduled`, `completed`, `finished`, `in_progress`.
+
+Changing a `rejected` or `cancelled` booking to any other status returns `409` if the faculty or student already has another booking that overlaps its time.
+
 ### Admin Feedback
 
 #### GET `/admin/feedbacks`

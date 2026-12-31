@@ -1,4 +1,5 @@
 import db from "../../db";
+import { nowLocalTime, todayLocal } from "../../utils/date";
 import { v4 as uuidv4 } from "uuid";
 
 const EDITABLE_ATTRIBUTE_KEYS = ["contact_number", "gender", "age"];
@@ -67,9 +68,9 @@ export async function getStudentProfile(actor_user_id: string) {
       .where({ student_id: student.student_id })
       .whereIn("status", ["pending", "accepted", "confirmed", "rescheduled", "in_progress"])
       .andWhere((qb: any) => {
-        qb.where("date", ">", db.raw("CURDATE()"))
+        qb.where("date", ">", todayLocal())
           .orWhere((sameDay: any) => {
-            sameDay.where("date", db.raw("CURDATE()")).andWhere("time_start", ">=", db.raw("CURTIME()"));
+            sameDay.where("date", todayLocal()).andWhere("time_start", ">=", nowLocalTime());
           });
       })
       .count<{ total: any }>({ total: "*" })
@@ -77,7 +78,7 @@ export async function getStudentProfile(actor_user_id: string) {
     db("tb_appointment")
       .where({ student_id: student.student_id })
       .andWhere((qb: any) => {
-        qb.where("date", "<", db.raw("CURDATE()"))
+        qb.where("date", "<", todayLocal())
           .orWhereIn("status", ["completed", "finished", "rejected", "cancelled"]);
       })
       .count<{ total: any }>({ total: "*" })

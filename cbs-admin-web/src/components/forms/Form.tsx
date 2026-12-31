@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { useAjax } from "../../hooks/useAjax";
 import { eitherFrom } from "../../util/logicTypes";
 import { useAuth } from "../../hooks/auth";
@@ -97,9 +97,15 @@ export const FormCreateAnAccount = () => {
 
 export const FormLoginAccount = () => {
   const { login } = useAuth();
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (data: Record<string, any>) => {
-    await login(data.email, data.password);
+    setError(null);
+    try {
+      await login(data.email, data.password);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed");
+    }
   };
 
   return (
@@ -114,6 +120,8 @@ export const FormLoginAccount = () => {
         const data = Object.fromEntries(formData.entries());
         handleSubmit(data);
       }}>
+
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
       <FormField
         label="Email Address"

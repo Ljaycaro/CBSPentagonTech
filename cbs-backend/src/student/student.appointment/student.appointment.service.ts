@@ -253,9 +253,9 @@ export async function listUpcomingAppointments(actor_user_id: string, q: any) {
   const base = baseAppointmentQuery(actorStudent.student_id)
     .whereIn("a.status", UPCOMING_STATUSES)
     .andWhere((qb: any) => {
-      qb.where("a.date", ">", db.raw("CURDATE()"))
+      qb.where("a.date", ">", todayLocal())
         .orWhere((sameDay: any) => {
-          sameDay.where("a.date", db.raw("CURDATE()")).andWhere("a.time_start", ">=", db.raw("CURTIME()"));
+          sameDay.where("a.date", todayLocal()).andWhere("a.time_start", ">=", nowLocalTime());
         });
     });
 
@@ -338,7 +338,7 @@ export async function listAppointmentHistory(actor_user_id: string, q: any) {
   const statuses = parseStatusFilter(q?.status);
 
   const base = baseAppointmentQuery(actorStudent.student_id).andWhere((qb: any) => {
-    qb.where("a.date", "<", db.raw("CURDATE()")).orWhereIn("a.status", HISTORY_TERMINAL_STATUSES);
+    qb.where("a.date", "<", todayLocal()).orWhereIn("a.status", HISTORY_TERMINAL_STATUSES);
   });
 
   if (date) {
@@ -419,9 +419,9 @@ export async function getCalendarAppointments(actor_user_id: string, q: any) {
     .andWhere("a.date", "<", end)
     .whereIn("a.status", UPCOMING_STATUSES)
     .andWhere((qb: any) => {
-      qb.where("a.date", ">", db.raw("CURDATE()"))
+      qb.where("a.date", ">", todayLocal())
         .orWhere((sameDay: any) => {
-          sameDay.where("a.date", db.raw("CURDATE()")).andWhere("a.time_start", ">=", db.raw("CURTIME()"));
+          sameDay.where("a.date", todayLocal()).andWhere("a.time_start", ">=", nowLocalTime());
         });
     })
     .orderBy("a.date", "asc")
