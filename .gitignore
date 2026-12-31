@@ -15,5 +15,3 @@ __pycache__/
 .env.*
 !.env.example
 
-# Personal setup notes
-SETUP.local.md
