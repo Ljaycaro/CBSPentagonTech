@@ -12,6 +12,7 @@ import studentFacultyRoutes from "./student/student.faculty/student.faculty.rout
 import studentAppointmentRoutes from "./student/student.appointment/student.appointment.routes";
 import studentFeedbackRoutes from "./student/student.feedback/student.feedback.routes";
 import studentProfileRoutes from "./student/student.profile/student.profile.routes";
+import adminScheduleRoutes from "./admin/admin.schedule/admin.schedule.routes";
 import notificationRoutes from "./notification/notification.routes";
 import db from "./db";
 import cors from "@fastify/cors";
@@ -35,6 +36,7 @@ fastify.register(adminFeedbackRoutes, { prefix: "/admin" });
 fastify.register(adminStudentRoutes, { prefix: "/admin" });
 fastify.register(adminFacultyRoutes, { prefix: "/admin" });
 fastify.register(adminDashboardRoutes, { prefix: "/admin" });
+fastify.register(adminScheduleRoutes, { prefix: "/admin" });
 //faculty routes
 fastify.register(facultyAppointmentRoutes, { prefix: "/faculty" });
 fastify.register(facultyFeedbackRoutes, { prefix: "/faculty" });

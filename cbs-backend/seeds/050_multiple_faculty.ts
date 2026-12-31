@@ -6,10 +6,6 @@ function randomAge(min = 28, max = 55) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-function pickOne<T>(arr: T[]) {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-
 export async function seed(knex: Knex): Promise<void> {
   const SALT = 10;
   const now = new Date();
@@ -30,27 +26,28 @@ export async function seed(knex: Knex): Promise<void> {
     throw new Error("You need at least 2 departments.");
   }
 
-  // Sample faculty names
+  // Fictional faculty, spread across both departments
   const facultyNames = [
-    { first: "John", last: "Reyes" },
-    { first: "Anna", last: "Villanueva" },
-    { first: "Carlos", last: "Torres" },
-    { first: "Bea", last: "Lopez" },
-    { first: "Michael", last: "Cruz" },
-    { first: "Sarah", last: "Mendoza" },
-    { first: "David", last: "Ramos" },
-    { first: "Karen", last: "Garcia" }
+    { first: "Jonathan", last: "Reyes", gender: "Male", dept: "CEAT", expertise: "Software Engineering" },
+    { first: "Anna Marie", last: "Villanueva", gender: "Female", dept: "CEAT", expertise: "Database Systems" },
+    { first: "Carlo", last: "Torres", gender: "Male", dept: "CEAT", expertise: "Computer Networks" },
+    { first: "Beatriz", last: "Lopez", gender: "Female", dept: "CEAT", expertise: "Artificial Intelligence" },
+    { first: "Michael", last: "Dela Cruz", gender: "Male", dept: "CEAT", expertise: "Structural Engineering" },
+    { first: "Sarah", last: "Mendoza", gender: "Female", dept: "CHS", expertise: "Community Health Nursing" },
+    { first: "David", last: "Ramos", gender: "Male", dept: "CHS", expertise: "Clinical Chemistry" },
+    { first: "Karen", last: "Garcia", gender: "Female", dept: "CHS", expertise: "Maternal and Child Nursing" },
+    { first: "Ramon", last: "Bautista", gender: "Male", dept: "CHS", expertise: "Microbiology" }
   ];
 
   const defaultPassword = await bcrypt.hash("Faculty123!", SALT);
 
   for (let i = 0; i < facultyNames.length; i++) {
-    const dept = pickOne(departments);
+    const dept = departments.find((d) => d.abbreviation === facultyNames[i].dept);
     const user_id = uuidv4();
     const faculty_id = uuidv4();
 
     const school_id = `2026${String(i + 10).padStart(5, "0")}`; // YYYYXXXXX format
-    const username = `${facultyNames[i].first.toLowerCase()}.${facultyNames[i].last.toLowerCase()}`;
+    const username = `${facultyNames[i].first}.${facultyNames[i].last}`.toLowerCase().replace(/ /g, "");
 
     // Insert user
     await knex("tb_user").insert({
@@ -83,7 +80,7 @@ export async function seed(knex: Knex): Promise<void> {
     });
 
     // Insert attributes
-    const gender = Math.random() > 0.5 ? "Male" : "Female";
+    const { gender, expertise } = facultyNames[i];
     const age = randomAge();
 
     await knex("tb_user_attribute").insert([
@@ -112,14 +109,7 @@ export async function seed(knex: Knex): Promise<void> {
         attribute_id: uuidv4(),
         user_id,
         attribute_key: "subject_expertise",
-        attribute_value: pickOne([
-          "Software Engineering",
-          "Database Systems",
-          "Artificial Intelligence",
-          "Data Structures",
-          "Computer Networks",
-          "Cybersecurity"
-        ]),
+        attribute_value: expertise,
         created_at: now,
       },
     ]);

@@ -1,57 +1,39 @@
 import type { Knex } from "knex";
 import { v4 as uuidv4 } from "uuid";
+import { nowLocalTime, toLocalDateString } from "../src/utils/date";
 
-const DAY_MAP: Record<string, number> = {
-  Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6,
-};
+/**
+ * A realistic term: about four months of history plus three weeks of upcoming
+ * bookings, inside each faculty member's weekly availability.
+ */
+const PAST_DAYS = 120;
+const FUTURE_DAYS = 21;
+const HOLIDAYS = ["12-25", "01-01"]; // MM-DD
 
-const TOPICS = ["Consultation", "Grades", "Guidance", "Project Advice", "Personal Concern", "Thesis Defense", "Internship"];
-const PRIORITIES = ["low", "medium", "medium", "medium", "high"];
-
-const STUDENT_REASONS = [
-  "I need help understanding our latest lesson.",
-  "I want to clarify my quiz and exam results.",
-  "I am asking for guidance on my project direction.",
-  "I need consultation about my academic performance.",
-  "I would like to discuss missing activities and deadlines.",
-  "I need advice on how to improve in class.",
-  "I want to ask feedback about my submitted work.",
-  "I need support with course requirements and planning.",
+const TOPICS: { topic: string; reason: string; note: string }[] = [
+  { topic: "Grades", reason: "I want to clarify my quiz and exam results.", note: "Went through the scores and agreed on what to review." },
+  { topic: "Project Advice", reason: "I need guidance on the direction of our project.", note: "Project scope was narrowed down." },
+  { topic: "Thesis Consultation", reason: "I would like feedback on our thesis chapter.", note: "Revisions to the methodology were requested." },
+  { topic: "Lesson Clarification", reason: "I need help understanding the latest lesson.", note: "Advised to review the chapter and try the exercises." },
+  { topic: "Missed Activities", reason: "I would like to discuss missed activities and deadlines.", note: "Make-up work and a new deadline were agreed." },
+  { topic: "Internship", reason: "I have questions about my internship requirements.", note: "Checked the requirements still to be submitted." },
+  { topic: "Academic Guidance", reason: "I need advice on how to improve in class.", note: "Set a study plan and a follow-up." },
 ];
 
-const FACULTY_NOTES = [
-  "Student is advised to review Chapter 3.",
-  "Follow-up session required next week.",
-  "Concerns regarding attendance were discussed.",
-  "Project scope was narrowed down effectively.",
-  "Student showed great improvement in understanding.",
-  null,
-];
+// more students ask for help in October (midterms) and December (finals)
+const MONTH_DEMAND: Record<number, number> = { 2: 1.2, 4: 1.2, 9: 1.3, 11: 1.35 };
 
-const toISODate = (d: Date) => d.toISOString().slice(0, 10);
-const parseTime = (t: string) => {
-  const [hh, mm] = t.split(":").map((x) => parseInt(x, 10));
-  return { hh, mm };
-};
-const timeStr = (h: number, m: number) => `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`;
-const addMinutes = (h: number, m: number, minutes: number) => {
-  const total = h * 60 + m + minutes;
-  return { h: Math.floor(total / 60), m: total % 60 };
-};
 const pickOne = <T>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
-
-async function chunkInsert(knex: Knex, table: string, rows: any[], chunkSize = 500) {
-  for (let i = 0; i < rows.length; i += chunkSize) {
-    await knex(table).insert(rows.slice(i, i + chunkSize));
-  }
-}
+const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:00`;
 
 export async function seed(knex: Knex): Promise<void> {
-  const now = new Date();
-  
-  // 1. Fetch dependencies
-  const students = await knex("tb_student").select("student_id");
-  const schedules = await knex("tb_available_schedule").select("*");
+  const students = await knex("tb_student as s")
+    .join("tb_course as c", "s.course_id", "c.course_id")
+    .select("s.student_id", "c.department_id");
+  const schedules = await knex("tb_available_schedule as a")
+    .join("tb_faculty as f", "a.faculty_id", "f.faculty_id")
+    .select("a.*", "f.department_id");
 
   if (!students.length || !schedules.length) {
     console.warn("Skipping seed: Students or Schedules table empty.");
@@ -60,101 +42,63 @@ export async function seed(knex: Knex): Promise<void> {
 
   await knex("tb_appointment").del();
 
-  const usedSlots = new Set<string>(); 
-  const studentBusySlots = new Set<string>(); 
+  const now = new Date();
+  const today = toLocalDateString(now);
+  const time = nowLocalTime();
+  const studentBusy = new Set<string>();
   const rows: any[] = [];
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-  /**
-   * TIMELINE ADJUSTMENT
-   * 6 months back = approx -180 days
-   * 6 months forward = approx +180 days
-   */
-  const startOffset = -90;
-  const endOffset = 90;
-  const slotMinutes = 30;
+  for (let offset = -PAST_DAYS; offset <= FUTURE_DAYS; offset++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const date = toLocalDateString(day);
+    if (HOLIDAYS.includes(date.slice(5))) continue;
 
-  for (const s of schedules as any[]) {
-    const targetDow = DAY_MAP[s.available_day];
-    if (targetDow === undefined) continue;
+    // upcoming weeks fill up gradually: the further out, the fewer bookings
+    const lead = offset > 0 ? Math.max(0.25, 1 - offset / 24) : 1;
+    const chance = 0.13 * (MONTH_DEMAND[day.getMonth()] ?? 1) * lead;
 
-    for (let offset = startOffset; offset <= endOffset; offset++) {
-      const dateObj = new Date(now.getTime());
-      dateObj.setDate(dateObj.getDate() + offset);
+    for (const block of schedules.filter((s: any) => s.available_day === days[day.getDay()])) {
+      const classmates = students.filter((s: any) => s.department_id === block.department_id);
+      const end = toMinutes(block.available_time_end);
 
-      // Only generate if the day of the week matches the faculty availability
-      if (dateObj.getDay() !== targetDow) continue;
+      for (let start = toMinutes(block.available_time_start); start + 30 <= end; start += 30) {
+        if (!classmates.length || Math.random() >= chance) continue;
 
-      const dateStr = toISODate(dateObj);
-      const isPast = dateObj < now;
+        const student = pickOne(classmates);
+        const studentKey = `${student.student_id}|${date}|${start}`;
+        if (studentBusy.has(studentKey)) continue;
+        studentBusy.add(studentKey);
 
-      const startT = parseTime(s.available_time_start);
-      const endT = parseTime(s.available_time_end);
+        const isPast = date < today || (date === today && toTime(start + 30) <= time);
+        const roll = Math.random();
+        const status = isPast
+          ? roll < 0.83 ? "completed" : roll < 0.91 ? "cancelled" : "rejected"
+          : roll < 0.55 ? "accepted" : roll < 0.94 ? "pending" : "rejected";
 
-      let curH = startT.hh;
-      let curM = startT.mm;
+        const { topic, reason, note } = pickOne(TOPICS);
+        // booked one to seven days ahead, never later than now
+        const booked = new Date(Math.min(now.getTime(), day.getTime() - 86400000 * (1 + Math.floor(Math.random() * 7))));
 
-      while (curH * 60 + curM + slotMinutes <= endT.hh * 60 + endT.mm) {
-        const end = addMinutes(curH, curM, slotMinutes);
-        const tStart = timeStr(curH, curM);
-        const tEnd = timeStr(end.h, end.m);
-
-        // Lowered probability slightly (0.25) because 1 year of data 
-        // at 40% density creates a massive amount of rows.
-        if (Math.random() < 0.25) {
-          const facultyKey = `${s.faculty_id}|${dateStr}|${tStart}`;
-          const student = pickOne(students);
-          const studentKey = `${student.student_id}|${dateStr}|${tStart}`;
-
-          if (!usedSlots.has(facultyKey) && !studentBusySlots.has(studentKey)) {
-            usedSlots.add(facultyKey);
-            studentBusySlots.add(studentKey);
-
-            let status = "pending";
-            if (isPast) {
-              // Past appointments should mostly be completed or rejected/cancelled
-              const pastRand = Math.random();
-              status = pastRand < 0.7 ? "completed" : pastRand < 0.9 ? "rejected" : "cancelled";
-            } else {
-              // Future appointments: Higher chance of pending or accepted
-              const futureRand = Math.random();
-              status = futureRand < 0.6 ? "pending" : futureRand < 0.9 ? "accepted" : "rejected";
-            }
-
-            rows.push({
-              appointment_id: uuidv4(),
-              faculty_id: s.faculty_id,
-              student_id: student.student_id,
-              date: dateStr,
-              time_start: tStart,
-              time_end: tEnd,
-              status,
-              topic: pickOne(TOPICS),
-              reason: pickOne(STUDENT_REASONS),
-              notes: status === "completed" ? pickOne(FACULTY_NOTES) : null,
-              priority: pickOne(PRIORITIES),
-              // Created at is set to 3 days before the actual appointment date
-              created_at: new Date(dateObj.getTime() - (86400000 * 3)),
-              updated_at: new Date(),
-            });
-          }
-        }
-        const next = addMinutes(curH, curM, slotMinutes);
-        curH = next.h; curM = next.m;
+        rows.push({
+          appointment_id: uuidv4(),
+          faculty_id: block.faculty_id,
+          student_id: student.student_id,
+          date,
+          time_start: toTime(start),
+          time_end: toTime(start + 30),
+          status,
+          topic,
+          reason,
+          notes: status === "completed" ? note : null,
+          priority: pickOne(["low", "low", "medium", "medium", "medium", "high"]),
+          created_at: booked,
+          updated_at: booked,
+        });
       }
     }
   }
 
-  // Column cleaning logic to prevent crashes if migrations vary
-  const columns = await knex("tb_appointment").columnInfo();
-  const validRows = rows.map(r => {
-    const cleanRow: any = { ...r };
-    if (!columns.priority) delete cleanRow.priority;
-    if (!columns.topic) delete cleanRow.topic;
-    if (!columns.reason) delete cleanRow.reason;
-    if (!columns.notes) delete cleanRow.notes;
-    return cleanRow;
-  });
-
-  await chunkInsert(knex, "tb_appointment", validRows, 1000);
-  console.log(`Seeded 1-year timeline: ${validRows.length} appointments.`);
+  await knex.batchInsert("tb_appointment", rows, 500);
+  console.log(`Seeded ${rows.length} appointments.`);
 }

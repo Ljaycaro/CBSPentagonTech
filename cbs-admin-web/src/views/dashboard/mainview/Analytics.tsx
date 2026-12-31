@@ -108,6 +108,9 @@ export const Analytics = () => {
 
     // Chart series
     const chartAnalytics = useMemo(() => {
+        // upcoming bookings are left out unless an end date is picked
+        const lastDay = endDate ?? toDateKey(new Date());
+        const periods = groupByPeriod((data?.days ?? []).filter(d => d.date <= lastDay), view);
         if (!periods.length) return null;
 
         const totalData = periods.map(p => p.total);
@@ -135,7 +138,7 @@ export const Analytics = () => {
                 }
             ]
         };
-    }, [periods]);
+    }, [data, view, endDate]);
 
     const isLoading = loading && !data; // later refetches keep the old figures on screen
     const trend = trendResult ?? 0;

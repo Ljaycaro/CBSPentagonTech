@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from time import monotonic
 from datetime import date, datetime, time, timedelta
 from typing import Iterable
 
@@ -22,6 +23,8 @@ from .models import (
 
 NON_BLOCKING_STATUSES = {"cancelled", "rejected"}
 PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2}
+# how long the search may keep improving on the first arrangement it finds
+TIME_BUDGET_SECONDS = 2.0
 
 
 @dataclass(frozen=True)
@@ -131,18 +134,21 @@ def generate_request_slots(
                     cursor += slot_minutes
                     continue
 
-                score = (
-                    PRIORITY_RANK[request.priority] * 1000
-                    + (target_date - request.earliest_date).days * 10
-                    + cursor
-                )
-                if target_date in request.preferred_dates:
-                    score -= 100
+                preferred = target_date in request.preferred_dates
+                days_out = (target_date - request.earliest_date).days
+                # lower is better: earliest slot, unless a preferred date (and time) was given
+                score = days_out * 1440 + cursor
+                if request.preferred_dates and not preferred:
+                    score += 1_000_000
+                if request.preferred_time:
+                    score += abs(cursor - time_to_minutes(request.preferred_time)) * 100
 
                 explanation = (
-                    "Matched the earliest conflict-free slot within faculty availability"
-                    if target_date not in request.preferred_dates
-                    else "Matched a preferred date within faculty availability"
+                    "Kept the requested date and time"
+                    if preferred and request.preferred_time and time_start[:5] == request.preferred_time[:5]
+                    else "Moved to the closest free time on the preferred date"
+                    if preferred
+                    else "Earliest free slot within faculty availability"
                 )
 
                 slots.append(
@@ -160,6 +166,78 @@ def generate_request_slots(
                 cursor += slot_minutes
 
     return sorted(slots, key=lambda slot: (slot.score, slot.date.isoformat(), slot.time_start))
+
+
+def clashes(a: Slot, b: Slot) -> bool:
+    """Two proposals clash if they overlap and share the faculty member or the student."""
+    return (
+        a.date == b.date
+        and (a.faculty_id == b.faculty_id or a.student_id == b.student_id)
+        and overlaps(a.time_start, a.time_end, b.time_start, b.time_end)
+    )
+
+
+def search(requests: list[AppointmentRequest], candidate_slots: dict[str, list[Slot]]) -> tuple[dict[str, Slot], bool, int]:
+    """
+    Backtracking search over the constraint satisfaction problem:
+      variables   = requests
+      domains     = their candidate slots (already inside availability and clear of existing bookings)
+      constraints = no two assigned slots may clash
+    A request may be left unassigned. The best arrangement places the most high priority
+    requests, then medium, then low, and among those has the lowest total score.
+
+    Uses the most-constrained-variable heuristic, forward checking and branch and bound.
+    Returns (assignment, whether the search finished, nodes explored).
+    """
+    ranks = {r.request_id: PRIORITY_RANK[r.priority] for r in requests}
+    deadline = monotonic() + TIME_BUDGET_SECONDS
+    best: dict[str, Slot] = {}
+    best_key: tuple[int, int, int, int] = (0, 0, 0, 0)  # placed per priority, then -score
+    nodes = 0
+    complete = True
+
+    def key_of(assigned: dict[str, Slot], open_domains: dict[str, list[Slot]]) -> tuple[int, int, int, int]:
+        """The best this branch could still achieve (exact once nothing is left open)."""
+        counts = [0, 0, 0]
+        score = 0
+        for request_id, slot in assigned.items():
+            counts[ranks[request_id]] += 1
+            score += slot.score
+        for request_id, slots in open_domains.items():
+            counts[ranks[request_id]] += 1
+            score += slots[0].score  # domains stay sorted by score
+        return counts[0], counts[1], counts[2], -score
+
+    def backtrack(assigned: dict[str, Slot], open_domains: dict[str, list[Slot]]) -> None:
+        nonlocal best, best_key, nodes, complete
+        nodes += 1
+        if key_of(assigned, open_domains) <= best_key:
+            return  # this branch cannot beat what we already have
+        if not open_domains:
+            best, best_key = dict(assigned), key_of(assigned, open_domains)
+            return
+        # the first arrangement is always finished; the budget only limits improving on it
+        if best and monotonic() > deadline:
+            complete = False
+            return
+
+        # highest priority first, then the request with the fewest options left
+        request_id = min(open_domains, key=lambda r: (ranks[r], len(open_domains[r])))
+        rest = {r: slots for r, slots in open_domains.items() if r != request_id}
+
+        for slot in open_domains[request_id]:
+            # forward checking: drop the slots this choice rules out for everyone else
+            pruned = {r: [s for s in slots if not clashes(slot, s)] for r, slots in rest.items()}
+            assigned[request_id] = slot
+            backtrack(assigned, {r: slots for r, slots in pruned.items() if slots})
+            del assigned[request_id]
+            if not complete:
+                return
+
+        backtrack(assigned, rest)  # finally, try leaving this request unscheduled
+
+    backtrack({}, {r: slots for r, slots in candidate_slots.items() if slots})
+    return best, complete, nodes
 
 
 def arrange_approved_appointments(payload: ArrangeApprovedAppointmentsRequest) -> ArrangeApprovedAppointmentsResponse:
@@ -189,49 +267,12 @@ def arrange_approved_appointments(payload: ArrangeApprovedAppointmentsRequest) -
             slot_minutes=payload.slot_minutes,
         )
 
+    assigned, search_complete, nodes_explored = search(payload.approved_requests, candidate_slots)
+
     ordered_requests = sorted(
         payload.approved_requests,
-        key=lambda request: (
-            PRIORITY_RANK[request.priority],
-            len(candidate_slots[request.request_id]),
-            request.earliest_date.isoformat(),
-        ),
+        key=lambda request: (PRIORITY_RANK[request.priority], request.earliest_date.isoformat()),
     )
-
-    assigned: dict[str, Slot] = {}
-
-    def backtrack(index: int) -> bool:
-        if index >= len(ordered_requests):
-            return True
-
-        request = ordered_requests[index]
-        slots = candidate_slots[request.request_id]
-        if not slots:
-            return backtrack(index + 1)
-
-        for slot in slots:
-            faculty_key = (slot.faculty_id, slot.date)
-            student_key = (slot.student_id, slot.date)
-
-            if is_conflicting(faculty_busy.get(faculty_key, []), slot.time_start, slot.time_end):
-                continue
-            if is_conflicting(student_busy.get(student_key, []), slot.time_start, slot.time_end):
-                continue
-
-            faculty_busy.setdefault(faculty_key, []).append((slot.time_start, slot.time_end))
-            student_busy.setdefault(student_key, []).append((slot.time_start, slot.time_end))
-            assigned[request.request_id] = slot
-
-            if backtrack(index + 1):
-                return True
-
-            faculty_busy[faculty_key].remove((slot.time_start, slot.time_end))
-            student_busy[student_key].remove((slot.time_start, slot.time_end))
-            assigned.pop(request.request_id, None)
-
-        return backtrack(index + 1)
-
-    backtrack(0)
 
     proposals = [
         AssignmentProposal(
@@ -258,14 +299,20 @@ def arrange_approved_appointments(payload: ArrangeApprovedAppointmentsRequest) -
             reason=(
                 "No valid slot was found within the planning window"
                 if not candidate_slots[request.request_id]
-                else "All candidate slots conflicted with higher-priority assignments"
+                else "Every possible slot clashes with another booking of equal or higher priority"
             ),
         )
         for request in ordered_requests
         if request.request_id not in assigned
     ]
 
-    return ArrangeApprovedAppointmentsResponse(proposals=proposals, unscheduled=unscheduled)
+    proposals.sort(key=lambda p: (p.date, p.time_start))
+    return ArrangeApprovedAppointmentsResponse(
+        proposals=proposals,
+        unscheduled=unscheduled,
+        search_complete=search_complete,
+        nodes_explored=nodes_explored,
+    )
 
 
 def reassign_cancelled_appointment(payload: ReassignCancelledAppointmentRequest) -> ReassignCancelledAppointmentResponse:

@@ -22,8 +22,8 @@ export async function seed(knex: Knex): Promise<void> {
   }
 
   // Fetch one department and one course
-  const department = await knex("tb_department").first();
-  const course = await knex("tb_course").first();
+  const department = await knex("tb_department").where({ abbreviation: "CEAT" }).first();
+  const course = await knex("tb_course").where({ abbreviation: "BSCS" }).first();
 
   if (!department || !course) {
     throw new Error("Departments/Courses not seeded. Run 020_departments_and_courses seed first.");
@@ -130,7 +130,7 @@ export async function seed(knex: Knex): Promise<void> {
       student_id: uuidv4(),
       user_id: studentUserId,
       course_id: course.course_id,
-      year_level: 1,
+      year_level: 3,
       created_at: now,
     });
   });
