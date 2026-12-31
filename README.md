@@ -4,6 +4,27 @@ A platform for booking consultations between students and faculty. Students find
 
 Built by **Pentagon Technologies**.
 
+## My role
+
+I built the backend, plus front-end pages including the login and calendar.
+
+## Screenshots
+
+### Login
+<img src="docs/screenshots/login.png" alt="Login page" width="400">
+
+### Analytics
+![Analytics dashboard with demand cards and priority chart](docs/screenshots/analytics.png)
+
+### Calendar
+![Calendar with bookings and priority markers](docs/screenshots/calendar.png)
+
+### Scheduler
+![Scheduler preview of proposed consultation slots](docs/screenshots/scheduler.png)
+
+### Add faculty
+![Add New Faculty form over the faculty list](docs/screenshots/add_faculty.png)
+
 ## Components
 
 | Folder | What it is | Stack |
@@ -17,7 +38,7 @@ flowchart LR
     Admin[Admin Web<br/>React] -->|REST| API[CBS Backend<br/>Fastify + TypeScript]
     Mobile[Mobile App] -->|REST| API
     API --> DB[(MySQL)]
-    Sched[Constraint Scheduler<br/>Python · FastAPI] -.-> API
+    API -->|REST| Sched[Constraint Scheduler<br/>Python · FastAPI]
 ```
 
 ## Highlights
@@ -25,7 +46,7 @@ flowchart LR
 - **Role-based access control.** There are four roles: system admin, department (faculty) admin, faculty and student. Permissions are fine-grained, and department admins only see their own department's data.
 - **Booking engine.** It checks faculty availability, prevents overlapping bookings for both the faculty and the student, rejects past slots, and makes the check-and-book step atomic so two students can't take the same slot.
 - **Appointment workflow.** Bookings move through pending, accepted or rejected, and completed, with priorities, notes and feedback in both directions.
-- **Constraint-satisfaction scheduler.** It arranges approved requests into conflict-free slots, handling high priority first, and suggests replacement slots after a cancellation.
+- **Constraint-satisfaction scheduler.** It uses backtracking search to propose conflict-free slots for pending requests, placing high priority first. Admins preview the result before anything changes. The service can also suggest replacement slots after a cancellation.
 - **Admin analytics.** The dashboard shows KPIs, booking trends and a priority heat-map calendar.
 - **Secure auth.** Session tokens are revocable, passwords are hashed with bcrypt, and password-reset tokens are single-use and stored hashed.
 
@@ -47,9 +68,17 @@ cd cbs-admin-web
 npm install
 cp .env.example .env            # VITE_BACKEND_URL=http://localhost:3000
 npm run dev
+
+# 3. Scheduler (http://localhost:8000), optional, in a third terminal
+cd cbs-backend/python-microservice
+python3 -m venv .venv
+.venv/bin/pip install -r constraint_scheduler/requirements.txt
+.venv/bin/uvicorn constraint_scheduler.app:app --port 8000
 ```
 
-Log in to the admin web as `admin.system` / `Admin123!` (seed data). More sample accounts and the full API reference are in the [backend README](./cbs-backend/README.md).
+`npm run seed` replaces existing data with sample data.
+
+Log in to the admin web as `admin@nddu.edu.ph` / `Admin123!` (seed data). More sample accounts and the full API reference are in the [backend README](./cbs-backend/README.md).
 
 **Production:** build the admin web (`npm run build` in `cbs-admin-web`), then run `npm run build && npm start` in `cbs-backend`. The API server also hosts the built dashboard.
 

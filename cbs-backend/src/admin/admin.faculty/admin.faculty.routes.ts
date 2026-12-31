@@ -9,6 +9,13 @@ export default async function adminFacultyRoutes(fastify: FastifyInstance) {
     C.listFaculty
   );
 
+  // options for the "Add New Faculty" form
+  fastify.get(
+    "/departments",
+    { preHandler: [requireAuth, requirePermission("admin:users:provision")] },
+    C.listDepartments
+  );
+
   fastify.get<{ Params: { faculty_id: string }; Querystring: { month?: string } }>(
     "/faculty/:faculty_id/overview",
     { preHandler: [requireAuth, requirePermission("admin:faculty:bookings:view")] },

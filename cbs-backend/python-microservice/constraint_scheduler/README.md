@@ -12,12 +12,17 @@
 - proposes the next available reassignment after a cancellation
 - marks every proposed slot as requiring both teacher and student confirmation
 
-Run locally:
+Run locally, from `cbs-backend/python-microservice/`:
 
 ```bash
-pip install -r requirements.txt
-uvicorn constraint_scheduler.app:app --reload
+python3 -m venv .venv
+.venv/bin/pip install -r constraint_scheduler/requirements.txt
+.venv/bin/uvicorn constraint_scheduler.app:app --port 8000
 ```
+
+Tests: `.venv/bin/python -m unittest -v constraint_scheduler.test_solver`
+
+The solver is a backtracking search with the most-constrained-variable heuristic, forward checking and branch and bound. It places as many high priority requests as possible, then medium, then low. It stops improving after 2 seconds and reports `search_complete: false`.
 
 Example arrange payload:
 

@@ -70,5 +70,16 @@ export const useFetchFeedbacks = () => {
 
      
 
-    return { fetch, feedbacks, setFeedbacks, fetchDate, loading, lastPage, hasMore };
+    // One page of feedback given between two dates (inclusive), newest first
+    const fetchRange = useCallback(async (start: Date, end: Date, page: number) => {
+        const response = await ajax.get("admin/feedbacks", {
+            start_date: formatDate(start),
+            end_date: formatDate(end),
+            page
+        });
+        if (response.error) throw new Error(response.error);
+        return response as AppointmentFeedbackListDTO;
+    }, [ajax]);
+
+    return { fetch, fetchRange, feedbacks, setFeedbacks, fetchDate, loading, lastPage, hasMore };
 };

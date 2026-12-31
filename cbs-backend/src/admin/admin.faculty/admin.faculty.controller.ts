@@ -53,3 +53,11 @@ export async function removeFaculty(
     return sendError(reply, err);
   }
 }
+
+export async function listDepartments(req: FastifyRequest, reply: FastifyReply) {
+  try {
+    return reply.send(await S.listDepartments((req as any).user.user_id as string));
+  } catch (err) {
+    return sendError(reply, err);
+  }
+}

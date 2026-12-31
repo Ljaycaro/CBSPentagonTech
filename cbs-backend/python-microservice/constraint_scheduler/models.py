@@ -51,6 +51,7 @@ class AppointmentRequest(BaseModel):
     duration_minutes: int = Field(default=30, gt=0)
     priority: Priority = "medium"
     preferred_dates: list[Date] = Field(default_factory=list)
+    preferred_time: str | None = None
     topic: str | None = None
     notes: str | None = None
 
@@ -90,6 +91,9 @@ class ArrangeApprovedAppointmentsRequest(BaseModel):
 class ArrangeApprovedAppointmentsResponse(BaseModel):
     proposals: list[AssignmentProposal]
     unscheduled: list[UnscheduledRequest]
+    # True when the search finished, so no better arrangement exists
+    search_complete: bool = True
+    nodes_explored: int = 0
 
 
 class CancelledAppointment(BaseModel):

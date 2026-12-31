@@ -9,11 +9,14 @@ import { useFetchFaculty } from "../../../../hooks/api/useFetchFaculty";
 import { CircularProgress, Box } from "@mui/material";
 import { MainViewContext } from "../../Dashboard";
 import { FacultyMember } from "./FacultyMember";
+import { AddFacultyModal } from "./AddFacultyModal";
 
 export const Faculty = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [displayItemAs, setDisplayItemAs] = useState<'list' | 'grid'>(localStorage.getItem('facultyDisplay') === 'grid' ? 'grid' : 'list');
     const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+    
+    const [showAddForm, setShowAddForm] = useState(false);
     
     const { fetch, facultyMembers, headers, loading } = useFetchFaculty();
     const mainViewContext = useContext(MainViewContext);
@@ -72,7 +75,7 @@ export const Faculty = () => {
                         <h6 className="m-0">{order === 'asc' ? 'A-Z' : 'Z-A'}</h6>
                     </div>
                 </div>
-                <Button.Blue>Add New Faculty</Button.Blue>
+                <Button.Blue onClick={() => setShowAddForm(true)}>Add New Faculty</Button.Blue>
             </SummaryCard>
 
             {loading && facultyMembers.length === 0 ? (
@@ -98,6 +101,8 @@ export const Faculty = () => {
                     )}
                 </>
             )}
+
+            {showAddForm && <AddFacultyModal onClose={() => setShowAddForm(false)} onCreated={() => fetch(1)} />}
         </GridContainer>
     );
 }

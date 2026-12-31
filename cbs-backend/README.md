@@ -319,6 +319,20 @@ Base prefix:
 
 ### Admin Dashboard
 
+#### GET `/admin/departments`
+
+Departments the caller can add faculty to (a `faculty_admin` only gets their own). Requires `admin:users:provision`. Returns `{ data: [{ department_id, name, abbreviation }] }`.
+
+#### POST `/admin/schedule/preview`
+
+Proposes slots for pending requests using the [constraint scheduler](./python-microservice/constraint_scheduler/README.md), which must be running (`SCHEDULER_URL`, default `http://127.0.0.1:8000`). Requires `admin:bookings:view`. Nothing is saved.
+
+Body (all optional): `start_date` (after today), `end_date` (at most 42 days), `mode` (`requested` or `earliest`). Returns `{ start_date, end_date, mode, search_complete, proposals, unscheduled }`.
+
+#### GET `/admin/dashboard/analytics`
+
+Pre-aggregated data for the Analytics page. Requires `admin:dashboard:view`. Optional `start_date` and `end_date` (`YYYY-MM-DD`). Returns `{ total_faculty, days: [{ date, high, medium, low }], recent_bookings }`, with `recent_bookings` limited to the latest 50.
+
 #### GET `/admin/dashboard`
 
 Query:
@@ -396,6 +410,7 @@ Query:
 - `limit` (default `64`, max `64`)
 - `search`
 - `date` (`YYYY-MM-DD`, filters by the date the feedback was given)
+- `start_date`, `end_date` (`YYYY-MM-DD`, inclusive range on the date the feedback was given)
 
 ```bash
 curl -i "$BASE_URL/admin/feedbacks?date=2026-03-04&search=&page=1&limit=12" \

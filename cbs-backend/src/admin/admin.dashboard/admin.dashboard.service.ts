@@ -1,6 +1,7 @@
 import db from "../../db";
+import { toDateKey } from "../../utils/date";
 import { getActorContext } from "../../auth/auth.middleware";
-import { parseMonth } from "../../utils/pagination";
+import { parseDate, parseMonth } from "../../utils/pagination";
 
 function monthRange(month?: string) {
   // month = "YYYY-MM"
@@ -149,5 +150,65 @@ export async function getDashboard(actor_user_id: string, rawMonth?: string) {
     kpis: { total_students, total_bookings, total_faculties, total_admins },
     chart: { labels, values },
     recent_bookings,
+  };
+}
+
+const RECENT_LIMIT = 50;
+
+/** Pre-aggregated data for the Analytics page, so the browser never downloads every booking. */
+export async function getAnalytics(actor_user_id: string, q: { start_date?: string; end_date?: string }) {
+  const startDate = parseDate(q?.start_date);
+  const endDate = parseDate(q?.end_date);
+  const { isSystemAdmin, actorDept } = await getActorContext(actor_user_id);
+
+  // Same scope as GET /admin/bookings: faculty_admin is limited by the student's department.
+  const base = db("tb_appointment as a")
+    .join("tb_student as s", "a.student_id", "s.student_id")
+    .join("tb_course as c", "s.course_id", "c.course_id");
+  if (!isSystemAdmin) base.where("c.department_id", actorDept!);
+  if (startDate) base.where("a.date", ">=", startDate);
+  if (endDate) base.where("a.date", "<=", endDate);
+
+  const facultyQ = db("tb_faculty as f")
+    .join("tb_user as u", "f.user_id", "u.user_id")
+    .where("u.is_active", true);
+  if (!isSystemAdmin) facultyQ.where("f.department_id", actorDept!);
+
+  const [countRows, recent, facultyRow] = await Promise.all([
+    base.clone().select("a.date", "a.priority").count({ count: "*" }).groupBy("a.date", "a.priority").orderBy("a.date", "asc"),
+    base
+      .clone()
+      .join("tb_user as su", "s.user_id", "su.user_id")
+      .join("tb_faculty as f", "a.faculty_id", "f.faculty_id")
+      .join("tb_user as fu", "f.user_id", "fu.user_id")
+      .select(
+        "a.appointment_id",
+        "a.date",
+        "a.time_start",
+        "a.status",
+        "a.priority",
+        "a.topic",
+        db.raw("CONCAT(su.first_name, ' ', su.last_name) as student_name"),
+        db.raw("CONCAT(fu.first_name, ' ', fu.last_name) as faculty_name")
+      )
+      .orderBy([{ column: "a.date", order: "desc" }, { column: "a.time_start", order: "desc" }])
+      .limit(RECENT_LIMIT),
+    facultyQ.count<{ count: any }>("f.faculty_id as count").first(),
+  ]);
+
+  // one entry per date, oldest first
+  const days = new Map<string, { date: string; high: number; medium: number; low: number }>();
+  for (const row of countRows as any[]) {
+    const date = toDateKey(row.date);
+    const day = days.get(date) ?? { date, high: 0, medium: 0, low: 0 };
+    const priority = String(row.priority).toLowerCase();
+    day[priority === "high" || priority === "medium" ? priority : "low"] += Number(row.count);
+    days.set(date, day);
+  }
+
+  return {
+    total_faculty: Number(facultyRow?.count ?? 0),
+    days: [...days.values()],
+    recent_bookings: recent,
   };
 }
